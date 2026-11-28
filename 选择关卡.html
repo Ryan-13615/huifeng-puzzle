@@ -9,7 +9,7 @@
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 42% 26%,#faf5e9,var(--paper) 56%,#e7ddcd);font-family:"Songti SC","Noto Serif CJK SC",SimSun,serif}
 #grain-lines{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;color:#8f6d51;z-index:0}
-main{--home-top:14px;min-height:100svh;padding:clamp(28px,5vw,72px) clamp(24px,7vw,104px);position:relative;display:grid;grid-template-rows:auto 1fr;z-index:1}
+main{--home-top:14px;min-height:100svh;padding:clamp(28px,5vw,72px) clamp(24px,7vw,104px);position:relative;display:grid;grid-template-rows:auto 1fr;z-index:1;touch-action:pan-y}
 main::before{content:"";pointer-events:none;position:absolute;inset:clamp(10px,1.45vw,23px);border:1px solid #60463538}
 a{color:inherit;text-decoration:none}
 nav{display:flex;align-items:center;justify-content:space-between;gap:16px}
@@ -40,12 +40,12 @@ h1{margin:0 0 clamp(23px,3.6vw,47px);font-size:clamp(46px,6.6vw,87px);letter-spa
  .choice:not(.return-sequence):hover .arrow{background:#fff7e8;color:var(--red);border-color:#fff7e8}
 }
 .choice.return-sequence{transform:none!important}
-.choice.return-arrival{--rim:var(--red);z-index:2;box-shadow:0 12px 22px #4b2b191c}
-.choice.return-arrival::before{clip-path:circle(150% at var(--rx) var(--ry))}
-.choice.return-arrival::after{opacity:1}
-.choice.return-arrival .cartouche{border-top-color:#ffffff3d}
-.choice.return-arrival .cartouche h2,.choice.return-arrival .cartouche h2 small,.choice.return-arrival .details{color:#fff7e8}
-.choice.return-arrival .arrow{background:#fff7e8;color:var(--red);border-color:#fff7e8}
+.choice.return-arrival,.choice.touch-active{--rim:var(--red);z-index:2;box-shadow:0 12px 22px #4b2b191c}
+.choice.return-arrival::before,.choice.touch-active::before{clip-path:circle(150% at var(--rx) var(--ry))}
+.choice.return-arrival::after,.choice.touch-active::after{opacity:1}
+.choice.return-arrival .cartouche,.choice.touch-active .cartouche{border-top-color:#ffffff3d}
+.choice.return-arrival .cartouche h2,.choice.return-arrival .cartouche h2 small,.choice.return-arrival .details,.choice.touch-active .cartouche h2,.choice.touch-active .cartouche h2 small,.choice.touch-active .details{color:#fff7e8}
+.choice.return-arrival .arrow,.choice.touch-active .arrow{background:#fff7e8;color:var(--red);border-color:#fff7e8}
 .choice.return-arrival.return-fading{--rim:#cbbda9;box-shadow:0 12px 22px #4b2b1900;transition:border-color .8s,box-shadow .8s,transform .18s ease-out}
 .choice.return-arrival.return-fading[data-current]{--rim:#a96f5b}
 .choice.return-arrival.return-fading::before{opacity:0;transition:clip-path .48s cubic-bezier(.19,.75,.25,1),opacity .8s ease}
@@ -62,22 +62,23 @@ h1{margin:0 0 clamp(23px,3.6vw,47px);font-size:clamp(46px,6.6vw,87px);letter-spa
 #shared-ghost{position:fixed;z-index:30;pointer-events:none;will-change:left,top,width,height;filter:drop-shadow(2px 10px 14px #3c24173d)}
 #shared-ghost svg{display:block;width:100%;height:100%;overflow:visible}
 @media(max-width:610px){
- main{padding:22px clamp(21px,7vw,40px)}.selection{padding:28px 0 42px}
- .collection{grid-template-columns:1fr;gap:14px}
- .choice{grid-template-columns:minmax(94px,.85fr) minmax(135px,1.15fr);grid-template-rows:1fr;min-height:142px}
- .choice .drawing{padding:12px 6px 12px 12px;min-height:118px;aspect-ratio:auto}
- .roam{inset:8px 4px 8px 8px;width:calc(100% - 12px);height:calc(100% - 16px)}
- .cartouche{border:0;padding:14px 12px;gap:4px 5px}.cartouche h2{font-size:25px}.cartouche h2 small{font-size:13px}
- .arrow{width:30px;height:30px}.arrow svg{width:17px}.details{font-size:14px}
-}
-@media(max-width:610px) and (orientation:portrait){
  html,body{height:100%;overflow:hidden}
  main{height:100svh;min-height:0;padding:14px clamp(18px,6vw,32px);grid-template-rows:auto minmax(0,1fr)}
  .selection{align-self:stretch;min-height:0;padding:10px 0 14px;display:grid;grid-template-rows:auto minmax(0,1fr)}
  h1{font-size:clamp(32px,min(10vw,6svh),52px);margin:0 0 clamp(10px,2svh,18px);line-height:1.05}
- .collection{min-height:0;grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(10px,1.8svh,16px)}
- .choice{min-height:0}
- .choice .drawing{height:100%;min-height:0}
+ .collection{min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(10px,1.8svh,16px)}
+ .choice{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;min-height:0;touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+ .choice .drawing{height:100%;min-height:0;aspect-ratio:auto;padding:6px 12px 4px}
+ .roam{inset:4px 8px;width:calc(100% - 16px);height:calc(100% - 8px)}
+ .cartouche{border:0;border-top:1px solid #d0c2ad;padding:10px 14px;gap:4px 8px}.cartouche h2{font-size:25px}.cartouche h2 small{font-size:13px}
+ .arrow{width:30px;height:30px}.arrow svg{width:17px}.details{font-size:14px}
+}
+@media(max-width:610px) and (max-height:520px){
+ main{padding-top:8px;padding-bottom:8px}.selection{padding:4px 0 8px}
+ h1{font-size:28px;margin-bottom:6px}.collection{gap:8px}
+ .cartouche{padding:6px 12px;gap:2px 8px}.cartouche h2{font-size:20px}
+ .cartouche h2 small{display:inline;font-size:11px;margin:0 8px 0 0}.details{font-size:12px}
+ .arrow{width:26px;height:26px}
 }
 @media(max-height:520px) and (min-width:611px){main{padding:18px 5vw}.selection{padding:14px 0 24px}h1{font-size:42px;margin:0 0 13px}.choice{min-height:0}.choice .drawing{padding:12px;min-height:96px}.cartouche{padding:12px 16px}.cartouche h2{font-size:23px}}
 @media(min-width:640px) and (hover:hover) and (pointer:fine){
@@ -200,7 +201,7 @@ if(location.hash==='#from-play'){
 </script><div id="home-arrival" aria-hidden="true"><i></i><i></i><i></i></div>
 <svg id="grain-lines" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true"><g id="etch" fill="none" stroke="currentColor" stroke-width=".9"></g></svg>
 <main>
-<nav aria-label="首页导航"><span class="brand">回锋</span><a class="back" id="home" href="三回钩封面.html"><span class="capsule-shell"><svg aria-hidden="true" viewBox="0 0 24 16"><path d="M22 8H3m6-6L3 8l6 6"/></svg><span class="capsule-label">返回首页</span></span></a></nav>
+<nav aria-label="首页导航"><span class="brand">回锋</span><a class="back" id="home" href="index.html"><span class="capsule-shell"><svg aria-hidden="true" viewBox="0 0 24 16"><path d="M22 8H3m6-6L3 8l6 6"/></svg><span class="capsule-label">返回首页</span></span></a></nav>
 <section class="selection" aria-labelledby="heading"><h1 id="heading">选择关卡</h1>
 <div class="collection"><a class="choice" data-size="12" href="12枚小样试玩.html#from-card">
 <div class="drawing"><canvas class="roam" aria-label="完整大三角，共 36 枚拼片"></canvas></div><div class="cartouche"><h2><small>第一关</small>入门</h2>
@@ -287,6 +288,7 @@ function etchPoint(e){
 }
 /* Custom cursor. */
 const finePointer=matchMedia('(hover:hover) and (pointer:fine)');
+const touchPrimary=matchMedia('(hover:none), (pointer:coarse)');
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const contrast=matchMedia('(forced-colors:active)');
 const cursorDot=document.getElementById('cursor-dot'),cursorRing=document.getElementById('cursor-ring');
@@ -317,18 +319,31 @@ function cursorMode(e){
   const mode=card?'card':(e.target.closest?.('a,button,select,summary,[role="button"]')?'button':'');
   cursorRing.dataset.mode=mode;cursorDot.dataset.mode=mode;
 }
-window.addEventListener('pointermove',e=>{
-  if(e.pointerType!=='mouse')return;
-  cursorMove(e);cursorMode(e);if(!contrast.matches)etchPoint(e);
+let touchId=null;
+function track(e){
+  if(e.pointerType==='mouse'){cursorMove(e);cursorMode(e)}
+  if(!contrast.matches)etchPoint(e);
+}
+window.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'){if(touchId===null)track(e);return}
+  if(touchId===null&&e.isPrimary){touchId=e.pointerId;track(e)}
 },{passive:true});
-window.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&!contrast.matches)etchPoint(e)},{passive:true});
-document.addEventListener('pointerout',e=>{if(!e.relatedTarget){resetCursor();etch.release()}});
-window.addEventListener('blur',()=>{resetCursor();etch.release()});
+window.addEventListener('pointermove',e=>{
+  if((e.pointerType==='mouse'&&touchId===null)||e.pointerId===touchId)track(e);
+},{passive:true});
+for(const ev of ['pointerup','pointercancel','lostpointercapture']){
+  window.addEventListener(ev,e=>{if(e.pointerId===touchId){touchId=null;etch.release()}},{passive:true});
+}
+function disengage(){touchId=null;resetCursor();etch.release()}
+document.addEventListener('pointerout',e=>{if(!e.relatedTarget)disengage()});
+window.addEventListener('blur',disengage);
 document.addEventListener('mouseleave',()=>etch.release());
 finePointer.addEventListener('change',resetCursor);
 reduceMotion.addEventListener('change',resetCursor);
 contrast.addEventListener('change',()=>{resetCursor();etch.reset()});
-/* Cards: roaming pieces that assemble into the whole triangle on hover. */
+window.addEventListener('pagehide',disengage);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)disengage()});
+/* Cards: roaming pieces that assemble into the whole triangle on hover or touch. */
 function initRoam(canvas,n){
   const ctx=canvas.getContext('2d');
   const reduced=reduceMotion,{cells}=triangleCells(n),TAU=Math.PI*2;
@@ -557,7 +572,7 @@ function initRoam(canvas,n){
   };
   reduced.addEventListener('change',syncStatic);
   contrast.addEventListener('change',syncStatic);
-  return {assemble,rect,canvas,n,pause,resume};
+  return {assemble,disperse,rect,canvas,n,pause,resume};
 }
 const roams=[...document.querySelectorAll('.choice')].map(card=>initRoam(card.querySelector('.roam'),+card.dataset.size===12?6:9));
 /* Navigation. */
@@ -567,7 +582,7 @@ const preference='huifeng-cover-level';
 let timer=0, leaving=false,cancelBackArrival=()=>{};
 function showLast(size){
   for(const link of links)link.toggleAttribute('data-current',link.dataset.size===size);
-  document.getElementById('home').href='三回钩封面.html'+(['12','27'].includes(size)?'?size='+size:'');
+  document.getElementById('home').href='index.html'+(['12','27'].includes(size)?'?size='+size:'');
 }
 function removeGhost(){document.getElementById('shared-ghost')?.remove()}
 function restore(keepGhost=false){
@@ -582,6 +597,76 @@ function restore(keepGhost=false){
 }
 const homeButton=document.getElementById('home');
 let pressPoint=null;
+function initTouchDemo(card,roam){
+  let played=false,inView=true,demoTimer=0,holdTimer=0,pressId=null,active=false;
+  const motionOK=()=>!reduceMotion.matches&&!contrast.matches;
+  const autoOK=()=>touchPrimary.matches&&motionOK();
+  function clearTimers(){
+    clearTimeout(demoTimer);clearTimeout(holdTimer);demoTimer=holdTimer=0;
+  }
+  function releaseCapture(){
+    const id=pressId;pressId=null;
+    if(id!==null&&card.hasPointerCapture?.(id)){
+      try{card.releasePointerCapture(id)}catch{}
+    }
+  }
+  function reset(){
+    const wasActive=active;
+    clearTimers();releaseCapture();active=false;card.classList.remove('touch-active');
+    return wasActive;
+  }
+  function stop(){if(reset())roam.disperse()}
+  function queue(){
+    if(played||demoTimer||pressId!==null||!autoOK()||!inView||document.hidden||leaving)return;
+    demoTimer=setTimeout(()=>{
+      demoTimer=0;
+      if(played||pressId!==null||!autoOK()||!inView||document.hidden||leaving)return;
+      if(card.classList.contains('return-sequence')){played=true;return}
+      played=true;active=true;
+      card.style.setProperty('--rx','50%');card.style.setProperty('--ry','50%');
+      card.classList.add('touch-active');roam.assemble();
+      holdTimer=setTimeout(()=>{
+        holdTimer=0;
+        if(pressId!==null)return;
+        active=false;card.classList.remove('touch-active');roam.disperse();
+      },430+(roam.n*roam.n-1)*5+950);
+    },600);
+  }
+  card.addEventListener('pointerdown',event=>{
+    if(event.pointerType!=='touch'||!event.isPrimary||event.button!==0||!motionOK()||leaving||card.classList.contains('return-sequence'))return;
+    const wasActive=active;
+    clearTimers();releaseCapture();played=true;pressId=event.pointerId;active=true;
+    if(!wasActive){
+      const r=card.getBoundingClientRect();
+      const x=Math.min(100,Math.max(0,(event.clientX-r.left)/r.width*100));
+      const y=Math.min(100,Math.max(0,(event.clientY-r.top)/r.height*100));
+      card.style.setProperty('--rx',x+'%');card.style.setProperty('--ry',y+'%');
+      card.style.setProperty('--mx',x+'%');card.style.setProperty('--my',y+'%');
+    }
+    card.classList.add('touch-active');roam.assemble();
+    try{card.setPointerCapture(event.pointerId)}catch{}
+  },{passive:true});
+  function release(event){
+    if(pressId!==event.pointerId)return;
+    reset();if(!leaving)roam.disperse();
+  }
+  card.addEventListener('pointerup',release);
+  card.addEventListener('pointercancel',release);
+  card.addEventListener('lostpointercapture',release);
+  card.addEventListener('contextmenu',event=>{if(pressId!==null)event.preventDefault()});
+  if(window.IntersectionObserver)new IntersectionObserver(entries=>{
+    inView=entries[0].isIntersecting;
+    if(inView)queue();else stop();
+  }).observe(card);
+  else queue();
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else queue()});
+  window.addEventListener('pagehide',stop);
+  const sync=()=>{stop();queue()};
+  reduceMotion.addEventListener('change',sync);
+  contrast.addEventListener('change',sync);
+  touchPrimary.addEventListener('change',sync);
+  return {reset:stop,queue};
+}
 homeButton.addEventListener('pointerdown',event=>{
   if(event.isPrimary && event.button===0)pressPoint={x:event.clientX,y:event.clientY};
 });
@@ -713,7 +798,8 @@ function leaveMenu(event){
 }
 for(const link of [...links,homeButton])link.addEventListener('click',leaveMenu);
 restore(Boolean(sharedBackPayload));arriveFromPlay();
-window.addEventListener('pageshow',event=>{if(event.persisted){restore();arriveFromPlay()}});
+const touchDemos=links.map(link=>initTouchDemo(link,roams.find(roam=>roam.canvas===link.querySelector('.roam'))));
+window.addEventListener('pageshow',event=>{if(event.persisted){for(const demo of touchDemos)demo.reset();restore();arriveFromPlay()}});
 </script><script>(() => {
   const play=document.getElementById('home');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
