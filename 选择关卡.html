@@ -601,7 +601,7 @@ let pressPoint=null;
 function initTouchDemo(card,roam){
   let played=false,inView=true,demoTimer=0,holdTimer=0,pressId=null,active=false;
   const motionOK=()=>!reduceMotion.matches&&!contrast.matches;
-  const autoOK=()=>touchPrimary.matches&&motionOK()&&!suppressAutoDemo;
+  const autoOK=()=>touchPrimary.matches&&motionOK()&&!suppressAutoDemo&&card.hasAttribute('data-current');
   function clearTimers(){
     clearTimeout(demoTimer);clearTimeout(holdTimer);demoTimer=holdTimer=0;
   }
