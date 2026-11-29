@@ -596,14 +596,12 @@ function restore(keepGhost=false){
   showLast(size);
 }
 const homeButton=document.getElementById('home');
-const suppressAutoDemo=Boolean(sharedBackPayload);
 let pressPoint=null;
 function initTouchDemo(card,roam){
-  let played=false,inView=true,demoTimer=0,holdTimer=0,pressId=null,active=false;
+  let played=false,inView=true,holdTimer=0,pressId=null,active=false;
   const motionOK=()=>!reduceMotion.matches&&!contrast.matches;
-  const autoOK=()=>touchPrimary.matches&&motionOK()&&!suppressAutoDemo&&card.hasAttribute('data-current');
   function clearTimers(){
-    clearTimeout(demoTimer);clearTimeout(holdTimer);demoTimer=holdTimer=0;
+    clearTimeout(holdTimer);holdTimer=0;
   }
   function releaseCapture(){
     const id=pressId;pressId=null;
@@ -617,22 +615,6 @@ function initTouchDemo(card,roam){
     return wasActive;
   }
   function stop(){if(reset())roam.disperse()}
-  function queue(){
-    if(played||demoTimer||pressId!==null||!autoOK()||!inView||document.hidden||leaving)return;
-    demoTimer=setTimeout(()=>{
-      demoTimer=0;
-      if(played||pressId!==null||!autoOK()||!inView||document.hidden||leaving)return;
-      if(card.classList.contains('return-sequence')){played=true;return}
-      played=true;active=true;
-      card.style.setProperty('--rx','50%');card.style.setProperty('--ry','50%');
-      card.classList.add('touch-active');roam.assemble();
-      holdTimer=setTimeout(()=>{
-        holdTimer=0;
-        if(pressId!==null)return;
-        active=false;card.classList.remove('touch-active');roam.disperse();
-      },430+(roam.n*roam.n-1)*5+950);
-    },600);
-  }
   card.addEventListener('pointerdown',event=>{
     if(event.pointerType!=='touch'||!event.isPrimary||event.button!==0||!motionOK()||leaving||card.classList.contains('return-sequence'))return;
     const wasActive=active;
@@ -657,16 +639,15 @@ function initTouchDemo(card,roam){
   card.addEventListener('contextmenu',event=>{if(pressId!==null)event.preventDefault()});
   if(window.IntersectionObserver)new IntersectionObserver(entries=>{
     inView=entries[0].isIntersecting;
-    if(inView)queue();else stop();
+    if(!inView)stop();
   }).observe(card);
-  else queue();
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else queue()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
   window.addEventListener('pagehide',stop);
-  const sync=()=>{stop();queue()};
+  const sync=stop;
   reduceMotion.addEventListener('change',sync);
   contrast.addEventListener('change',sync);
   touchPrimary.addEventListener('change',sync);
-  return {reset:stop,queue};
+  return {reset:stop};
 }
 homeButton.addEventListener('pointerdown',event=>{
   if(event.isPrimary && event.button===0)pressPoint={x:event.clientX,y:event.clientY};
