@@ -129,17 +129,33 @@ html.from-cover #home-arrival{display:block;position:fixed;inset:0;z-index:14;ov
 #home-arrival i:last-child{background:#281c1a}
 </style><style>
 /* Custom pointer: a red dot with a lagging ring. */
-#cursor-dot,#cursor-ring{display:none;visibility:hidden}
-@media(hover:hover) and (pointer:fine){
- body,a,button,select,summary,canvas,.choice{cursor:none}
- #cursor-dot{display:block;position:fixed;left:0;top:0;z-index:10002;width:7px;height:7px;border-radius:50%;background:var(--red);pointer-events:none;transform:translate(-50%,-50%);transition:opacity .2s}
- #cursor-ring{display:grid;place-items:center;position:fixed;left:0;top:0;z-index:10001;width:30px;height:30px;border:1.5px solid #745743;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);transition:width .24s,height .24s,background-color .24s,border-color .24s;will-change:left,top}
- #cursor-ring span{opacity:0;color:#fff7e8;font-size:18px;font-weight:700;letter-spacing:.14em;line-height:1;transition:opacity .18s;user-select:none}
- #cursor-ring[data-mode=button]{width:46px;height:46px;background:#74574314}
- #cursor-ring[data-mode=card]{width:78px;height:78px;background:var(--red);border-color:var(--red);filter:drop-shadow(0 14px 30px #4b141073) drop-shadow(0 0 12px #96312926)}
- #cursor-ring[data-mode=card] span{opacity:1}
- #cursor-dot[data-mode=card]{opacity:0}
+#cursor-dot,#cursor-ring {
+  display:none; position:fixed; left:0; top:0; pointer-events:none;
+  border-radius:50%; transform:translate(-50%,-50%); box-sizing:border-box;
 }
+#cursor-dot {width:7px;height:7px;background:#963129;z-index:10002}
+#cursor-ring {
+  width:30px;height:30px;border:1.5px solid #745743;z-index:10001;
+  place-items:center;transition:width .24s,height .24s,background-color .24s,border-color .24s;
+}
+#cursor-ring span {opacity:0;color:#fff7e8;font-size:18px;font-weight:700;letter-spacing:.14em;line-height:1;user-select:none}
+html[data-lacquer-input]:not(:has(dialog[open])) #cursor-dot {display:block}
+html[data-lacquer-input]:not(:has(dialog[open])) #cursor-ring {display:grid}
+html[data-lacquer-input=mouse]:not(:has(dialog[open])),
+html[data-lacquer-input=mouse]:not(:has(dialog[open])) * {cursor:none!important}
+#cursor-ring[data-mode=button] {width:46px;height:46px;background:#74574314}
+html[data-lacquer-input=mouse] #cursor-ring[data-mode=card] {
+  width:78px;height:78px;background:#963129;border-color:#963129;
+  filter:drop-shadow(0 14px 30px #4b141073) drop-shadow(0 0 12px #96312926);
+}
+html[data-lacquer-input=mouse] #cursor-ring[data-mode=card] span {opacity:1}
+html[data-lacquer-input=mouse] #cursor-dot[data-mode=card] {opacity:0}
+html[data-lacquer-input=touch] #cursor-ring {
+  width:46px;height:46px;border-color:#963129b8;background:transparent;
+  box-shadow:0 0 0 1px #fff1d575,inset 0 0 0 1px #fff1d575;
+}
+@media(prefers-reduced-motion:reduce){#cursor-ring{transition:none}}
+@media(forced-colors:active){#cursor-dot,#cursor-ring{display:none!important}}
 @media(prefers-reduced-motion:reduce){#cursor-dot,#cursor-ring{transition:none}#cursor-ring span{transition:none}}
 @media(forced-colors:active){body,a,button,select,summary,canvas,.choice{cursor:auto}#cursor-dot,#cursor-ring{display:none}}
 </style><script>if(location.hash==='#from-cover'){
@@ -291,37 +307,8 @@ const finePointer=matchMedia('(hover:hover) and (pointer:fine)');
 const touchPrimary=matchMedia('(hover:none), (pointer:coarse)');
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const contrast=matchMedia('(forced-colors:active)');
-const cursorDot=document.getElementById('cursor-dot'),cursorRing=document.getElementById('cursor-ring');
-let crx=0,cry=0,ctx=0,cty=0,cursorOn=false,cursorRaf=0;
-function cursorFrame(){
-  cursorRaf=0;
-  const g=reduceMotion.matches?1:.16;
-  crx+=(ctx-crx)*g;cry+=(cty-cry)*g;
-  cursorDot.style.left=ctx+'px';cursorDot.style.top=cty+'px';
-  cursorRing.style.left=crx+'px';cursorRing.style.top=cry+'px';
-  if(Math.abs(ctx-crx)>.05||Math.abs(cty-cry)>.05)cursorRaf=requestAnimationFrame(cursorFrame);
-}
-function resetCursor(){
-  cancelAnimationFrame(cursorRaf);cursorRaf=0;cursorOn=false;
-  cursorDot.style.visibility=cursorRing.style.visibility='hidden';
-  cursorRing.dataset.mode=cursorDot.dataset.mode='';
-}
-function cursorMove(e){
-  if(e.pointerType!=='mouse'||!finePointer.matches||contrast.matches)return;
-  ctx=e.clientX;cty=e.clientY;
-  if(!cursorOn){crx=ctx;cry=cty;cursorOn=true}
-  cursorDot.style.left=ctx+'px';cursorDot.style.top=cty+'px';
-  cursorDot.style.visibility=cursorRing.style.visibility='visible';
-  if(!cursorRaf)cursorRaf=requestAnimationFrame(cursorFrame);
-}
-function cursorMode(e){
-  const card=e.target.closest?.('.choice');
-  const mode=card?'card':(e.target.closest?.('a,button,select,summary,[role="button"]')?'button':'');
-  cursorRing.dataset.mode=mode;cursorDot.dataset.mode=mode;
-}
 let touchId=null;
 function track(e){
-  if(e.pointerType==='mouse'){cursorMove(e);cursorMode(e)}
   if(!contrast.matches)etchPoint(e);
 }
 window.addEventListener('pointerdown',e=>{
@@ -334,13 +321,13 @@ window.addEventListener('pointermove',e=>{
 for(const ev of ['pointerup','pointercancel','lostpointercapture']){
   window.addEventListener(ev,e=>{if(e.pointerId===touchId){touchId=null;etch.release()}},{passive:true});
 }
-function disengage(){touchId=null;resetCursor();etch.release()}
+function disengage(){touchId=null;etch.release()}
 document.addEventListener('pointerout',e=>{if(!e.relatedTarget)disengage()});
 window.addEventListener('blur',disengage);
 document.addEventListener('mouseleave',()=>etch.release());
-finePointer.addEventListener('change',resetCursor);
-reduceMotion.addEventListener('change',resetCursor);
-contrast.addEventListener('change',()=>{resetCursor();etch.reset()});
+
+
+contrast.addEventListener('change',()=>{etch.reset()});
 window.addEventListener('pagehide',disengage);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)disengage()});
 /* Cards: roaming pieces that assemble into the whole triangle on hover or touch. */
@@ -589,7 +576,7 @@ function restore(keepGhost=false){
   cancelBackArrival();
   clearTimeout(timer);leaving=false;pressPoint=null;portal.classList.remove('visible');
   for(const animation of portal.getAnimations({subtree:true}))animation.cancel();
-  if(!keepGhost)removeGhost();resetCursor();etch.reset();
+  if(!keepGhost)removeGhost();etch.reset();
   for(const link of links)link.style.transform='';
   let size=history.state?.level||new URL(location.href).searchParams.get('size');
   if(!['12','27'].includes(size)){try{size=localStorage.getItem(preference)}catch{}}
@@ -934,5 +921,88 @@ function pointCapsule(x,y){
   window.addEventListener('pagehide',end);
   reduce.addEventListener('change',end);contrast.addEventListener('change',end);
   document.addEventListener('click',endOnNavigation,true);
+})();
+</script><script>
+(() => {
+  const root = document.documentElement;
+  const dot = document.getElementById('cursor-dot');
+  const ring = document.getElementById('cursor-ring');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const contrast = matchMedia('(forced-colors: active)');
+  const passive = {capture:true, passive:true};
+  let pointerId = null, touchId = null, frame = 0;
+  let x = 0, y = 0, ringX = 0, ringY = 0;
+
+  function draw() {
+    frame = 0;
+    const gain = reduced.matches ? 1 : root.dataset.lacquerInput === 'touch' ? .28 : .16;
+    ringX += (x - ringX) * gain;
+    ringY += (y - ringY) * gain;
+    ring.style.left = ringX + 'px';
+    ring.style.top = ringY + 'px';
+    if (Math.abs(x - ringX) + Math.abs(y - ringY) > .05) frame = requestAnimationFrame(draw);
+  }
+  function clear() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    pointerId = touchId = null;
+    delete root.dataset.lacquerInput;
+    delete dot.dataset.mode;
+    delete ring.dataset.mode;
+  }
+  function show(input, point, target) {
+    if (contrast.matches || document.querySelector('dialog[open]')) {clear();return}
+    x = point.clientX;
+    y = point.clientY;
+    if (root.dataset.lacquerInput !== input) {
+      ringX = x; ringY = y;
+      ring.style.left = x + 'px'; ring.style.top = y + 'px';
+      root.dataset.lacquerInput = input;
+    }
+    let mode = '';
+    if (input === 'mouse') {
+      if (target.closest?.('.choice')) mode = 'card';
+      else if (target.closest?.('a,button,input,select,label,summary,[role=button],#object,[data-cell],[data-stock],[data-sort-handle]')) mode = 'button';
+    }
+    if (ring.dataset.mode !== mode) dot.dataset.mode = ring.dataset.mode = mode;
+    dot.style.left = x + 'px'; dot.style.top = y + 'px';
+    if (!frame) frame = requestAnimationFrame(draw);
+  }
+  function pointerSample(e) {
+    if (e.pointerType === 'mouse') {
+      if (pointerId === null && touchId === null) show('mouse', e, e.target);
+    } else if (e.isPrimary) {
+      if (e.type === 'pointerdown') pointerId = e.pointerId;
+      if (e.pointerId === pointerId && touchId === null) show('touch', e, e.target);
+    }
+  }
+  window.addEventListener('pointerdown', pointerSample, passive);
+  window.addEventListener('pointermove', pointerSample, passive);
+  for (const event of ['pointerup','pointercancel']) window.addEventListener(event, e => {
+    if (e.pointerId !== pointerId) return;
+    pointerId = null;
+    // Native panning can cancel the pointer while the finger is still moving.
+    if (touchId === null) clear();
+  }, passive);
+  window.addEventListener('touchstart', e => {
+    if (touchId !== null || e.touches.length !== 1) return;
+    const first = e.touches[0];
+    touchId = first.identifier;
+    show('touch', first, e.target);
+  }, passive);
+  window.addEventListener('touchmove', e => {
+    const finger = Array.from(e.changedTouches).find(t => t.identifier === touchId);
+    if (finger) show('touch', finger, e.target);
+  }, passive);
+  for (const event of ['touchend','touchcancel']) window.addEventListener(event, e => {
+    if (Array.from(e.changedTouches).some(t => t.identifier === touchId)) clear();
+  }, passive);
+  window.addEventListener('pointerout', e => {
+    if (e.pointerType === 'mouse' && !e.relatedTarget && root.dataset.lacquerInput === 'mouse') clear();
+  }, passive);
+  window.addEventListener('blur', clear);
+  window.addEventListener('pagehide', clear);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clear() });
+  contrast.addEventListener('change', clear);
 })();
 </script></body></html>
