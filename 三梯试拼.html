@@ -640,7 +640,7 @@ render();animateRestore();
     frame = 0;
     const step = previousTime ? (now - previousTime) / (1000 / 60) : 1;
     previousTime = now;
-    const gain = reduced.matches ? 1 : 1 - Math.pow(input === 'touch' ? .72 : .65, step);
+    const gain = reduced.matches ? 1 : 1 - Math.pow(input === 'touch' ? .72 : .40, step);
     ringX += (x - ringX) * gain;
     ringY += (y - ringY) * gain;
     place(dot, x, y);
