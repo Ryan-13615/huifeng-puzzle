@@ -261,15 +261,50 @@ function showHintCount(){
 function bigTriangle(){return "M0 0L9 0L4.5 "+(-9*Math.sqrt(3)/2)+"Z"}
 function paperGrid(){let a='<path fill="#f0e5d3" stroke="#745743" stroke-width=".038" d="'+bigTriangle()+'"/>';for(const c of wholeCells)a+='<path fill="#f0e5d3" stroke="#c3b29b" stroke-dasharray=".04 .045" stroke-width=".012" d="'+cellD(c)+'"/>';return a}
 function clueArt(){let a="";for(const h of wholeClues)a+='<g transform="rotate('+(-120*h.sector)+" "+assemblyCenter.join(" ")+')"><path d="'+h.path+'" fill="none" stroke="#497b71" stroke-width=".055" opacity=".9"/></g>';return a}
-function ghost(){board.querySelector("[data-preview]")?.remove();if(!hand||hoverId===null||!ids.has(hoverId)||(positions[hoverId]&&hand.from!==hoverId))return;const g=document.createElementNS(ns,"g");g.setAttribute("pointer-events","none");g.setAttribute("data-preview","1");g.setAttribute("opacity",".53");g.innerHTML=art(ids.get(hoverId),hand.seq,"#b97352","#773f30");board.appendChild(g)}
+let previewNode=null;
+function ghost(){
+  const key=hand && hoverId!==null ? hoverId+":"+hand.seq : "";
+  if(previewNode && previewNode.dataset.preview===key)return;
+  previewNode?.remove();
+  previewNode=null;
+  if(!key || (positions[hoverId]&&hand.from!==hoverId))return;
+  previewNode=document.createElementNS(ns,"g");
+  previewNode.dataset.preview=key;
+  previewNode.setAttribute("pointer-events","none");
+  previewNode.setAttribute("opacity",".53");
+  previewNode.innerHTML=art(ids.get(hoverId),hand.seq,"#b97352","#773f30");
+  board.append(previewNode);
+}
+const boardArt=document.createElementNS(ns,"g");
+const boardTargets=document.createElementNS(ns,"g");
+board.append(boardArt,boardTargets);
+const hitPaths=new Map();
+function updateCellTargets(){
+  for(const cell of wholeCells){
+    let path=hitPaths.get(cell.id);
+    if(!path){
+      path=document.createElementNS(ns,"path");
+      path.dataset.cell=cell.id;
+      path.setAttribute("d",cellD(cell));
+      path.setAttribute("fill","transparent");
+      path.setAttribute("role","button");
+      path.setAttribute("tabindex","0");
+      boardTargets.append(path);
+      hitPaths.set(cell.id,path);
+    }
+    const label="格 "+(cell.id+1)+(Boolean(positions[cell.id])?"，已放片":"，空");
+    if(path.getAttribute("aria-label")!==label)path.setAttribute("aria-label",label);
+  }
+}
 function paint(st){
+  previewNode?.remove();previewNode=null;
   board.setAttribute("viewBox",viewBox(model.wholeBounds));let a=paperGrid();
   if(hint>=1&&map[1])for(let i=0;i<3;i++)a+='<path d="'+model.sectors[i]+'" fill="'+colors[i]+'" fill-opacity=".18" stroke="#745743" stroke-width=".026" stroke-opacity=".65"/>';
   for(const pass of ["base","top"])for(const c of wholeCells){const s=positions[c.id];if(!s)continue;a+='<g opacity="'+(hand?.from===c.id ? .27 : 1)+'">'+art(c,s,c.id===focusId?"#dcaa7c":"#cda783","#745540",pass)+"</g>"}
   if(hint>=2&&map[2])a+=clueArt();
   for(const token of (hint>=2&&map[2]?st.wrong:st.wrongBase).keys()){const [id,k]=token.split(":").map(Number),c=ids.get(id),a0=c.v[k],b=c.v[(k+1)%3];a+='<path d="M'+a0.join(" ")+"L"+b.join(" ")+'" stroke="#af3527" stroke-width=".065" stroke-dasharray=".13 .055" fill="none"/>'}
-  for(const c of wholeCells)a+='<path d="'+cellD(c)+'" data-cell="'+c.id+'" fill="transparent" stroke="none" role="button" tabindex="0" aria-label="格 '+(c.id+1)+(positions[c.id]?"，已放片":"，空")+'"></path>';
-  board.innerHTML=a;
+  updateCellTargets();
+  boardArt.innerHTML=a;
 }
 function hintArt(level){
   let a=paperGrid();
@@ -284,7 +319,7 @@ function render(){
   status.className=st.win?"complete":conflicts?"needs-adjust":"";el("live").textContent=message;
   el("sort").setAttribute("aria-pressed",String(sorting));el("sort").textContent=sorting?"完成整理":"整理图库";el("sorttools").hidden=!sorting;
   el("left").disabled=!sortPick||order.indexOf(sortPick)<=0;el("right").disabled=!sortPick||order.indexOf(sortPick)===order.length-1;
-  el("tray").classList.toggle("sorting",sorting);renderStocks(left);showHintCount();paint(st);drawParks();ghost();moveLift();
+  el("tray").classList.toggle("sorting",sorting);renderStocks(left);showHintCount();paint(st);drawParks();moveLift();
 }
 const trayGrid=el("tray"),trayCards=new Map(),stillTray=matchMedia("(prefers-reduced-motion:reduce)"),sortLift=document.createElement("div");
 sortLift.id="traySortLift";sortLift.hidden=true;sortLift.setAttribute("aria-hidden","true");document.body.append(sortLift);
@@ -312,8 +347,8 @@ function showTraySlot(code,at){
   for(const [i,name] of lineup.entries()){const card=trayCards.get(name);card.getAnimations().forEach(animation=>animation.cancel());card.style.order=i;card.classList.toggle("tray-slot",name===code&&at>=0)}
   for(const [name,old] of before){const card=trayCards.get(name),now=card.getBoundingClientRect(),dx=old.left-now.left,dy=old.top-now.top;if(name===code&&at>=0||Math.abs(dx)+Math.abs(dy)<1)continue;card.animate([{transform:"translate("+dx+"px,"+dy+"px)"},{transform:"none"}],{duration:230,easing:"cubic-bezier(.2,.78,.24,1)"})}
 }
-function syncTrayPreview(){
-  const movingCard=gesture?.ordering&&gesture.moving?gesture.code:null,code=movingCard||hand?.code,at=lastPoint&&code?trayIndexAt(lastPoint.x,lastPoint.y):-1;showTraySlot(code,at);
+function syncTrayPreview(hit){
+  const movingCard=gesture?.ordering&&gesture.moving?gesture.code:null,code=movingCard||hand?.code,at=hit?.slot??-1;showTraySlot(code,at);
   el("lifted").classList.toggle("docking",at>=0&&!!hand&&(hand.from!==null||hand.park!==null||gesture?.moving||order[at]!==code));sortLift.hidden=!movingCard;
   if(movingCard){if(sortLift.dataset.code!==code){sortLift.dataset.code=code;sortLift.innerHTML=selectArt(code)+"<span>"+code+"</span>"}sortLift.style.transform="translate("+Math.round(lastPoint.x-18)+"px,"+Math.round(lastPoint.y-62)+"px) rotate(-4deg)"}
   if(code&&inkedCard)clearTrayInk();
@@ -371,10 +406,37 @@ hintView.addEventListener("close",()=>el("hint-counter").focus());
 const magnetic=el("hint-open");
 magnetic.addEventListener("pointermove",e=>{if(hintMotion.matches||forcedMotion.matches||e.pointerType==="touch")return;const r=magnetic.getBoundingClientRect();magnetic.style.transform="translate("+clamp((e.clientX-r.left-r.width/2)*.18,-8,8)+"px,"+clamp((e.clientY-r.top-r.height/2)*.18,-6,6)+"px)"});
 magnetic.addEventListener("pointerleave",()=>magnetic.style.transform="none");
+let liftSize=0;
 function pieceWidth(){return Math.max(34,Math.min(126,Math.abs(board.getScreenCTM()?.a||42)*1.5))}
+const parkButtons=new Map();
 function drawParks(){
-  el("boardlayer").innerHTML=parks.map(p=>'<button type="button" class="parked'+(hand?.park===p.id?" origin":"")+'" data-park-id="'+p.id+'" aria-label="暂放拼片 '+canonical(p.seq)+'" style="left:'+p.x*100+"%;top:"+p.y*100+'%">'+placeArt(p.seq,p.angle)+"</button>").join("");
-  document.querySelector(".surface").style.setProperty("--piece-size",pieceWidth()+"px");
+  const pendingRemoval=new Set(parkButtons.keys());
+  let index=0;
+  for(const p of parks){
+    const id=p.id;
+    pendingRemoval.delete(id);
+    let button=parkButtons.get(id);
+    if(!button){
+      button=document.createElement("button");
+      button.type="button";
+      button.className="parked";
+      button.dataset.parkId=id;
+      el("boardlayer").append(button);
+      parkButtons.set(id,button);
+    }
+    const token=p.seq+":"+p.angle;
+    if(button.dataset.art!==token){
+      button.dataset.art=token;
+      button.innerHTML=placeArt(p.seq,p.angle);
+      button.setAttribute("aria-label","暂放拼片 "+canonical(p.seq));
+    }
+    button.style.zIndex=String(++index);
+    button.classList.toggle("origin",hand?.park===id);
+    button.style.left=p.x*100+"%";
+    button.style.top=p.y*100+"%";
+  }
+  for(const id of pendingRemoval){parkButtons.get(id).remove();parkButtons.delete(id)}
+  document.querySelector(".surface").style.setProperty("--piece-size",(liftSize=pieceWidth())+"px");
 }
 function hitAt(x,y){
   const node=document.elementFromPoint(x,y),cell=node?.closest("[data-cell]"),card=node?.closest("[data-stock]"),pk=node?.closest("[data-park-id]");
@@ -384,17 +446,25 @@ function hitAt(x,y){
   if(cell)return {zone:"cell",id:+cell.dataset.cell};if(node?.closest("#boardzone"))return {zone:"board"};return {zone:"outside"};
 }
 function moveLift(){
-  syncTrayPreview();const box=el("lifted"),active=!!(hand&&lastPoint&&!sorting);box.hidden=!active;document.body.classList.toggle("holding",active);
+  const hit=lastPoint&&(hand||gesture?.ordering)?hitAt(lastPoint.x,lastPoint.y):null;
+  syncTrayPreview(hit);const box=el("lifted"),active=!!(hand&&lastPoint&&!sorting);box.hidden=!active;document.body.classList.toggle("holding",active);
+  hoverId=active&&hit?.zone==="cell"?hit.id:null;ghost();
   if(!active){trayGrid.classList.remove("return-target");return}
-  const {x,y,touch}=lastPoint,hit=hitAt(x,y);hoverId=hit.zone==="cell"?hit.id:null;trayGrid.classList.toggle("return-target",hit.zone==="tray"&&!gesture?.ordering);
+  const {x,y,touch}=lastPoint;trayGrid.classList.toggle("return-target",hit.zone==="tray"&&!gesture?.ordering);
   const angle=hoverId!==null?ids.get(hoverId).angle:hand.angle,token=hand.seq+":"+angle;if(box.dataset.token!==token){box.innerHTML=placeArt(hand.seq,angle);box.dataset.token=token}
-  const size=pieceWidth();box.style.width=size+"px";box.style.height=size+"px";box.style.transform="translate3d("+Math.round(x-size/2)+"px,"+Math.round(y-size/2-(touch?26:6))+"px,0)";
+  const size=liftSize;box.style.width=size+"px";box.style.height=size+"px";box.style.transform="translate3d("+Math.round(x-size/2)+"px,"+Math.round(y-size/2-(touch?26:6))+"px,0)";
 }
 function setPointer(e){lastPoint={x:e.clientX,y:e.clientY,touch:e.pointerType==="touch"}}
 function startSource(g){if(g.source==="tray")choose(g.code);else if(g.source==="cell")pickCell(g.cell);else if(g.source==="park")pickPark(g.park)}
 function startSort(g){g.ordering=true;clearHand();sortPick=g.code;trayGrid.classList.add("reorder");render()}
-function endGesture(){if(gesture)clearTimeout(gesture.timer);gesture=null;cancelAnimationFrame(scrollFrame);scrollFrame=0;trayGrid.classList.remove("reorder")}
-function updateGhost(){const next=hand&&lastPoint?hitAt(lastPoint.x,lastPoint.y):null;hoverId=next?.zone==="cell"?next.id:null;ghost();moveLift()}
+function endGesture(){cancelAnimationFrame(dragFrame);dragFrame=0;if(gesture)clearTimeout(gesture.timer);gesture=null;cancelAnimationFrame(scrollFrame);scrollFrame=0;trayGrid.classList.remove("reorder")}
+let dragFrame=0;
+function requestDragPaint(){
+  if(!dragFrame)dragFrame=requestAnimationFrame(()=>{
+    dragFrame=0;
+    moveLift();
+  });
+}
 const singleScreen=matchMedia("(min-width:640px) and (hover:hover) and (pointer:fine)");
 function autoScroll(){
   scrollFrame=0;if(!gesture?.moving||(!hand&&!gesture.ordering)||!lastPoint)return;
@@ -402,10 +472,10 @@ function autoScroll(){
   if(singleScreen.matches){
     const panel=el("playpanel"),rect=panel.getBoundingClientRect(),band=Math.min(64,rect.height*.18),x=lastPoint.x;
     if(x>=rect.left&&x<=rect.right&&band>0)amount=y<rect.top+band?-Math.ceil(14*clamp((rect.top+band-y)/band,0,1)):y>rect.bottom-band?Math.ceil(14*clamp((y-rect.bottom+band)/band,0,1)):0;
-    if(amount){const before=panel.scrollTop;panel.scrollTop+=amount;if(panel.scrollTop!==before)updateGhost()}
+    if(amount){const before=panel.scrollTop;panel.scrollTop+=amount;if(panel.scrollTop!==before)requestDragPaint()}
   }else{
     const band=Math.min(76,innerHeight*.15);amount=y<band?-Math.ceil(14*(1-y/band)):y>innerHeight-band?Math.ceil(14*(1-(innerHeight-y)/band)):0;
-    if(amount){const before=scrollY;window.scrollBy(0,amount);if(scrollY!==before)updateGhost()}
+    if(amount){const before=scrollY;window.scrollBy(0,amount);if(scrollY!==before)requestDragPaint()}
   }
   scrollFrame=requestAnimationFrame(autoScroll);
 }
@@ -437,11 +507,11 @@ document.addEventListener("pointerdown",e=>{
   if(g.touch&&!g.hadHand&&!g.ordering)g.timer=setTimeout(()=>{if(gesture!==g||g.scrolling)return;g.ready=true;if(!g.emptyCard)startSource(g);moveLift()},320);
 },{passive:false});
 document.addEventListener("pointermove",e=>{
-  if(multiTouch||!e.isPrimary)return;const g=gesture;setPointer(e);if(!g){if(hand)updateGhost();return}if(g.id!==e.pointerId)return;
+  if(multiTouch||!e.isPrimary)return;const g=gesture;setPointer(e);if(!g){if(hand)requestDragPaint();return}if(g.id!==e.pointerId)return;
   const dist=Math.hypot(e.clientX-g.x,e.clientY-g.y);
   if(g.touch&&(g.scrollOnly||!g.ready&&!g.hadHand&&!g.ordering)&&(g.scrolling||dist>9)){clearTimeout(g.timer);g.scrolling=true;window.scrollBy(0,g.priorY-e.clientY);g.priorY=e.clientY;return}
   if(g.touch&&!g.ready&&!g.hadHand&&!g.ordering)return;
-  if(!g.moving&&dist>6){g.moving=true;if(g.emptyCard)g.ordering=true;if(g.ordering)startSort(g);else if(!g.hadHand&&!g.ready)startSource(g);if(!scrollFrame)scrollFrame=requestAnimationFrame(autoScroll)}updateGhost();
+  if(!g.moving&&dist>6){g.moving=true;if(g.emptyCard)g.ordering=true;if(g.ordering)startSort(g);else if(!g.hadHand&&!g.ready)startSource(g);if(!scrollFrame)scrollFrame=requestAnimationFrame(autoScroll)}requestDragPaint();
 });
 function blankTap(){
   const now=performance.now();if(touchTap?.token==="blank"&&now-touchTap.time<360){touchTap=null;endGesture();clearHand();message="";render()}else touchTap={token:"blank",time:now};
@@ -528,81 +598,113 @@ render();animateRestore();
   const root = document.documentElement;
   const dot = document.getElementById('cursor-dot');
   const ring = document.getElementById('cursor-ring');
+  const dialogs = Array.from(document.querySelectorAll('dialog'));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const contrast = matchMedia('(forced-colors: active)');
   const passive = {capture:true, passive:true};
-  let pointerId = null, touchId = null, frame = 0;
+  let pointerId = null, touchId = null, touchTarget = null;
+  let input = '', frame = 0, previousTime = 0;
   let x = 0, y = 0, ringX = 0, ringY = 0;
 
-  function draw() {
+  function place(node, left, top) {
+    node.style.transform = 'translate3d('+left+'px,'+top+'px,0) translate(-50%,-50%)';
+  }
+  function draw(now) {
     frame = 0;
-    const gain = reduced.matches ? 1 : root.dataset.lacquerInput === 'touch' ? .28 : .16;
+    const step = previousTime ? (now - previousTime) / (1000 / 60) : 1;
+    previousTime = now;
+    const gain = reduced.matches ? 1 : 1 - Math.pow(input === 'touch' ? .72 : .84, step);
     ringX += (x - ringX) * gain;
     ringY += (y - ringY) * gain;
-    ring.style.left = ringX + 'px';
-    ring.style.top = ringY + 'px';
-    if (Math.abs(x - ringX) + Math.abs(y - ringY) > .05) frame = requestAnimationFrame(draw);
+    place(dot, x, y);
+    if (Math.abs(x-ringX) + Math.abs(y-ringY) < .15) {
+      ringX = x; ringY = y; previousTime = 0;
+    } else frame = requestAnimationFrame(draw);
+    place(ring, ringX, ringY);
   }
   function clear() {
+    if (touchTarget) {
+      touchTarget.removeEventListener('touchend', endTouch, true);
+      touchTarget.removeEventListener('touchcancel', endTouch, true);
+      touchTarget.removeEventListener('touchmove', detachedMove, true);
+      touchTarget = null;
+    }
     cancelAnimationFrame(frame);
-    frame = 0;
+    previousTime = frame = 0;
     pointerId = touchId = null;
-    delete root.dataset.lacquerInput;
-    delete dot.dataset.mode;
-    delete ring.dataset.mode;
+    if (input) {
+      input = '';
+      delete root.dataset.lacquerInput;
+      delete dot.dataset.mode;
+      delete ring.dataset.mode;
+    }
   }
-  function show(input, point, target) {
-    if (contrast.matches || document.querySelector('dialog[open]')) {clear();return}
-    x = point.clientX;
-    y = point.clientY;
-    if (root.dataset.lacquerInput !== input) {
-      ringX = x; ringY = y;
-      ring.style.left = x + 'px'; ring.style.top = y + 'px';
+  function show(kind, point, target) {
+    if (contrast.matches || dialogs.some(dialog => dialog.open)) {clear();return}
+    x = point.clientX; y = point.clientY;
+    if (input !== kind) {
+      input = kind;
+      ringX = x; ringY = y; previousTime = 0;
+      place(dot, x, y); place(ring, x, y);
       root.dataset.lacquerInput = input;
     }
     let mode = '';
-    if (input === 'mouse') {
+    if (kind === 'mouse') {
       if (target.closest?.('.choice')) mode = 'card';
       else if (target.closest?.('a,button,input,select,label,summary,[role=button],#object,[data-cell],[data-stock],[data-sort-handle]')) mode = 'button';
     }
     if (ring.dataset.mode !== mode) dot.dataset.mode = ring.dataset.mode = mode;
-    dot.style.left = x + 'px'; dot.style.top = y + 'px';
     if (!frame) frame = requestAnimationFrame(draw);
   }
-  function pointerSample(e) {
+  function sample(e) {
     if (e.pointerType === 'mouse') {
-      if (pointerId === null && touchId === null) show('mouse', e, e.target);
+      if (pointerId === null && touchId === null && !e.sourceCapabilities?.firesTouchEvents) show('mouse', e, e.target);
     } else if (e.isPrimary) {
       if (e.type === 'pointerdown') pointerId = e.pointerId;
       if (e.pointerId === pointerId && touchId === null) show('touch', e, e.target);
     }
   }
-  window.addEventListener('pointerdown', pointerSample, passive);
-  window.addEventListener('pointermove', pointerSample, passive);
-  for (const event of ['pointerup','pointercancel']) window.addEventListener(event, e => {
+  window.addEventListener('pointerdown', sample, passive);
+  window.addEventListener('pointermove', sample, passive);
+  window.addEventListener('pointerup', e => {
+    if (e.pointerId === pointerId) clear();
+  }, passive);
+  window.addEventListener('pointercancel', e => {
     if (e.pointerId !== pointerId) return;
     pointerId = null;
-    // Native panning can cancel the pointer while the finger is still moving.
+    // A native pan cancels its pointer stream before the finger lifts.
     if (touchId === null) clear();
   }, passive);
+  function moveTouch(e) {
+    for (const finger of e.changedTouches) {
+      if (finger.identifier === touchId) {show('touch', finger, e.target);break}
+    }
+  }
+  function detachedMove(e) { if (!touchTarget?.isConnected) moveTouch(e) }
+  function endTouch(e) {
+    for (const finger of e.touches) if (finger.identifier === touchId) return;
+    if (touchId !== null) clear();
+  }
   window.addEventListener('touchstart', e => {
     if (touchId !== null || e.touches.length !== 1) return;
     const first = e.touches[0];
     touchId = first.identifier;
+    touchTarget = first.target || e.target;
+    // A picked-up piece can be removed from the DOM before touchend is delivered to it.
+    touchTarget.addEventListener('touchend', endTouch, passive);
+    touchTarget.addEventListener('touchcancel', endTouch, passive);
+    touchTarget.addEventListener('touchmove', detachedMove, passive);
     show('touch', first, e.target);
   }, passive);
-  window.addEventListener('touchmove', e => {
-    const finger = Array.from(e.changedTouches).find(t => t.identifier === touchId);
-    if (finger) show('touch', finger, e.target);
-  }, passive);
-  for (const event of ['touchend','touchcancel']) window.addEventListener(event, e => {
-    if (Array.from(e.changedTouches).some(t => t.identifier === touchId)) clear();
-  }, passive);
+  window.addEventListener('touchmove', moveTouch, passive);
+  window.addEventListener('touchend', endTouch, passive);
+  window.addEventListener('touchcancel', endTouch, passive);
   window.addEventListener('pointerout', e => {
-    if (e.pointerType === 'mouse' && !e.relatedTarget && root.dataset.lacquerInput === 'mouse') clear();
+    if (e.pointerType === 'mouse' && !e.relatedTarget && input === 'mouse') clear();
   }, passive);
   window.addEventListener('blur', clear);
   window.addEventListener('pagehide', clear);
+  window.addEventListener('pageshow', clear);
   document.addEventListener('visibilitychange', () => { if (document.hidden) clear() });
   contrast.addEventListener('change', clear);
 })();

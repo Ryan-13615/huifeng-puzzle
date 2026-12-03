@@ -300,7 +300,29 @@ function assemblyOverlay(){
   return html;
 }
 function clueOverlay(){return clues.map(h=>'<g transform="rotate('+(-120*h.sector)+' '+whole.ox+' '+whole.oy+')"><path class="hint-clue" d="'+h.path+'" fill="none" stroke="#497b71" stroke-width=".055" opacity=".9"/></g>').join("")}
+const boardArt=document.createElementNS(ns,"g");
+const boardTargets=document.createElementNS(ns,"g");
+board.append(boardArt,boardTargets);
+const hitPaths=new Map();
+function updateCellTargets(placed){
+  for(const cell of cells){
+    let path=hitPaths.get(cell.id);
+    if(!path){
+      path=document.createElementNS(ns,"path");
+      path.dataset.cell=cell.id;
+      path.setAttribute("d",cellD(cell));
+      path.setAttribute("fill","transparent");
+      path.setAttribute("role","button");
+      path.setAttribute("tabindex","0");
+      boardTargets.append(path);
+      hitPaths.set(cell.id,path);
+    }
+    const label="扇区 "+(cell.sector+1)+"，格 "+(cell.sourceId+1)+(placed.has(cell.id)?"，已放片":"，空");
+    if(path.getAttribute("aria-label")!==label)path.setAttribute("aria-label",label);
+  }
+}
 function paint(st){
+  previewNode?.remove();previewNode=null;
   board.setAttribute("viewBox",model.wholeBounds.join(" "));
   const placed=byCell();let html=paper(true);
   if(hint>=1&&map.assembly)html+=assemblyOverlay();
@@ -314,8 +336,8 @@ function paint(st){
     const split=key.lastIndexOf("|"),c=ids.get(key.slice(0,split)),side=+key.slice(split+1),a=c.v[side],b=c.v[(side+1)%3];
     html+='<path class="wrong-edge" d="M'+a.join(" ")+'L'+b.join(" ")+'" stroke="#af3527" stroke-width=".065" stroke-dasharray=".13 .055" fill="none"/>';
   }
-  for(const c of cells){const record=placed.get(c.id);html+='<path d="'+cellD(c)+'" data-cell="'+c.id+'" fill="transparent" stroke="none" role="button" tabindex="0" aria-label="扇区 '+(c.sector+1)+'，格 '+(c.sourceId+1)+(record?"，已放片":"，空")+'"></path>'}
-  board.innerHTML=html;
+  updateCellTargets(placed);
+  boardArt.innerHTML=html;
 }
 function referenceSVG(level){
   let html=paper(level!==3);
@@ -340,16 +362,48 @@ function renderStocks(){
   const remaining=pieceIds.filter(id=>!positions[id]&&hand?.piece!==id).length;
   el("stock-count").textContent=remaining+" / 36 枚";
 }
+const parkButtons=new Map();
 function drawParks(){
-  el("boardlayer").innerHTML=Object.entries(positions).filter(([,record])=>record.zone==="board").map(([id,record])=>'<button type="button" class="parked'+(hand?.piece===id?" origin":"")+'" data-park-piece="'+id+'" aria-label="暂放拼片 '+canonical(record.seq)+'" style="left:'+record.x*100+'%;top:'+record.y*100+'%">'+placeArt(record.seq,record.angle)+'</button>').join("");
-  el("worktable").style.setProperty("--piece-size",pieceWidth()+"px");
+  const pendingRemoval=new Set(parkButtons.keys());
+  for(const [id,p] of Object.entries(positions).filter(([,p])=>p.zone==="board")){
+    pendingRemoval.delete(id);
+    let button=parkButtons.get(id);
+    if(!button){
+      button=document.createElement("button");
+      button.type="button";
+      button.className="parked";
+      button.dataset.parkPiece=id;
+      el("boardlayer").append(button);
+      parkButtons.set(id,button);
+    }
+    const token=p.seq+":"+p.angle;
+    if(button.dataset.art!==token){
+      button.dataset.art=token;
+      button.innerHTML=placeArt(p.seq,p.angle);
+      button.setAttribute("aria-label","暂放拼片 "+canonical(p.seq));
+    }
+    button.classList.toggle("origin",hand?.piece===id);
+    button.style.left=p.x*100+"%";
+    button.style.top=p.y*100+"%";
+  }
+  for(const id of pendingRemoval){parkButtons.get(id).remove();parkButtons.delete(id)}
+  el("worktable").style.setProperty("--piece-size",(liftSize=pieceWidth())+"px");
 }
+let liftSize=0;
 function pieceWidth(){return Math.max(36,Math.min(142,Math.abs(board.getScreenCTM()?.a||55)*1.5))}
+let previewNode=null;
 function ghost(){
-  board.querySelector("[data-preview]")?.remove();if(!hand||hoverId===null||!ids.has(hoverId))return;
-  const occupant=byCell().get(hoverId);if(occupant&&occupant.piece!==hand.piece)return;
-  const preview=document.createElementNS(ns,"g");preview.setAttribute("pointer-events","none");preview.setAttribute("data-preview","1");preview.setAttribute("opacity",".53");
-  preview.innerHTML=art(ids.get(hoverId),hand.seq,"#b97352","#773f30");board.appendChild(preview);
+  const key=hand && hoverId!==null ? hoverId+":"+hand.seq : "";
+  if(previewNode && previewNode.dataset.preview===key)return;
+  previewNode?.remove();
+  previewNode=null;
+  if(!key || (byCell().has(hoverId)&&positions[hand.piece]?.cell!==hoverId))return;
+  previewNode=document.createElementNS(ns,"g");
+  previewNode.dataset.preview=key;
+  previewNode.setAttribute("pointer-events","none");
+  previewNode.setAttribute("opacity",".53");
+  previewNode.innerHTML=art(ids.get(hoverId),hand.seq,"#b97352","#773f30");
+  board.append(previewNode);
 }
 function showHintCount(animate=true){
   const output=el("hint-count"),prior=output.dataset.value,label=String(hint);output.dataset.value=label;
@@ -365,7 +419,7 @@ function showHintCount(animate=true){
   el("hint-counter").setAttribute("aria-label","提示等级 "+hint+"："+hintNames[hint]);
 }
 function render(){
-  const st=evaluate(sequenceMap());paint(st);drawParks();renderStocks();ghost();moveLift();
+  const st=evaluate(sequenceMap());paint(st);drawParks();renderStocks();moveLift();
   el("count").textContent=st.count+" / 36 枚";
   const visible=hint>=2&&map.clues?st.conflicts:st.baseConflicts,finish=el("finish");
   finish.classList.toggle("win",st.win);finish.textContent=st.win?"已完成 · 全部吻合":st.count+" / 36 枚"+(visible?" · "+visible+" 处调整":"");
@@ -384,17 +438,25 @@ function hitAt(x,y){
 }
 function moveLift(){
   const box=el("lifted"),active=Boolean(hand&&lastPoint&&!leaving);box.hidden=!active;document.body.classList.toggle("holding",active);
-  tray.classList.toggle("return-target",false);
+  const hit=active?hitAt(lastPoint.x,lastPoint.y):null;
+  hoverId=hit?.zone==="cell"?hit.cell:null;
+  ghost();
+  tray.classList.toggle("return-target",hit?.zone==="tray");
   if(!active)return;
-  const {x,y,touch}=lastPoint,hit=hitAt(x,y);hoverId=hit.zone==="cell"?hit.cell:null;
-  tray.classList.toggle("return-target",hit.zone==="tray");
+  const {x,y,touch}=lastPoint;
   const angle=hoverId!==null?ids.get(hoverId).angle:hand.angle,token=hand.piece+":"+hand.seq+":"+angle;
   if(box.dataset.token!==token){box.innerHTML=placeArt(hand.seq,angle);box.dataset.token=token}
-  const size=pieceWidth();box.style.width=size+"px";box.style.height=size+"px";
+  const size=liftSize;box.style.width=size+"px";box.style.height=size+"px";
   box.style.transform="translate3d("+Math.round(x-size/2)+"px,"+Math.round(y-size/2-(touch?26:6))+"px,0)";
 }
 function setPointer(e){lastPoint={x:e.clientX,y:e.clientY,touch:e.pointerType==="touch"}}
-function updateGhost(){if(hand&&lastPoint){const hit=hitAt(lastPoint.x,lastPoint.y);hoverId=hit.zone==="cell"?hit.cell:null}ghost();moveLift()}
+let dragFrame=0;
+function requestDragPaint(){
+  if(!dragFrame)dragFrame=requestAnimationFrame(()=>{
+    dragFrame=0;
+    moveLift();
+  });
+}
 function extractFromCard(piece){
   if(reduceMotion.matches||!hand)return;
   const icon=trayCards.get(piece)?.querySelector(".tilebtn svg"),lifted=el("lifted").querySelector("svg");if(!icon||!lifted||el("lifted").hidden)return;
@@ -445,7 +507,7 @@ el("map-toggle").addEventListener("change",e=>{if(viewerLevel===1)map.assembly=e
 el("viewer-close").addEventListener("click",()=>el("hint-viewer").close());
 el("hint-viewer").addEventListener("click",e=>{if(e.target===el("hint-viewer")){const r=el("hint-viewer").getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)el("hint-viewer").close()}});
 function startSource(g){if(g.source==="tray")choose(g.piece);else if(g.source==="cell")pickCell(g.cell);else if(g.source==="park")pickPark(g.piece)}
-function endGesture(){if(gesture)clearTimeout(gesture.timer);gesture=null;cancelAnimationFrame(scrollFrame);scrollFrame=0}
+function endGesture(){cancelAnimationFrame(dragFrame);dragFrame=0;if(gesture)clearTimeout(gesture.timer);gesture=null;cancelAnimationFrame(scrollFrame);scrollFrame=0}
 const singleScreen=matchMedia("(min-width:640px) and (hover:hover) and (pointer:fine)");
 function autoScroll(){
   scrollFrame=0;if(!gesture?.moving||!hand||!lastPoint)return;
@@ -453,10 +515,10 @@ function autoScroll(){
   if(singleScreen.matches){
     const panel=el("playpanel"),rect=panel.getBoundingClientRect(),band=Math.min(64,rect.height*.18),x=lastPoint.x;
     if(x>=rect.left&&x<=rect.right&&band>0)amount=y<rect.top+band?-Math.ceil(14*clamp((rect.top+band-y)/band,0,1)):y>rect.bottom-band?Math.ceil(14*clamp((y-rect.bottom+band)/band,0,1)):0;
-    if(amount){const before=panel.scrollTop;panel.scrollTop+=amount;if(panel.scrollTop!==before)updateGhost()}
+    if(amount){const before=panel.scrollTop;panel.scrollTop+=amount;if(panel.scrollTop!==before)requestDragPaint()}
   }else{
     const band=Math.min(76,innerHeight*.15);amount=y<band?-Math.ceil(14*(1-y/band)):y>innerHeight-band?Math.ceil(14*(1-(innerHeight-y)/band)):0;
-    if(amount){const before=scrollY;window.scrollBy(0,amount);if(scrollY!==before)updateGhost()}
+    if(amount){const before=scrollY;window.scrollBy(0,amount);if(scrollY!==before)requestDragPaint()}
   }
   scrollFrame=requestAnimationFrame(autoScroll);
 }
@@ -513,12 +575,12 @@ document.addEventListener("pointermove",e=>{
   if(e.pointerType==="touch"&&touchPoints.has(e.pointerId))touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(multiTouch){for(const [id,start] of multiTouch.points){const point=touchPoints.get(id);if(point&&Math.hypot(point.x-start.x,point.y-start.y)>12)multiTouch.moved=true}return}
   if(!e.isPrimary||leaving)return;
-  const g=gesture;setPointer(e);if(!g){if(hand)updateGhost();return}if(g.id!==e.pointerId)return;
+  const g=gesture;setPointer(e);if(!g){if(hand)requestDragPaint();return}if(g.id!==e.pointerId)return;
   const dist=Math.hypot(e.clientX-g.x,e.clientY-g.y);
   if(g.touch&&(g.scrollOnly||!g.ready&&!g.hadHand)&&(g.scrolling||dist>9)){clearTimeout(g.timer);g.scrolling=true;window.scrollBy(0,g.priorY-e.clientY);g.priorY=e.clientY;return}
   if(g.touch&&!g.ready&&!g.hadHand)return;
   if(!g.moving&&dist>6){g.moving=true;if(!g.hadHand&&!g.ready)startSource(g);if(!scrollFrame)scrollFrame=requestAnimationFrame(autoScroll)}
-  updateGhost();
+  requestDragPaint();
 });
 document.addEventListener("pointerup",e=>{
   touchPoints.delete(e.pointerId);
@@ -631,81 +693,113 @@ render();showHintCount(false);restoreSaved();
   const root = document.documentElement;
   const dot = document.getElementById('cursor-dot');
   const ring = document.getElementById('cursor-ring');
+  const dialogs = Array.from(document.querySelectorAll('dialog'));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const contrast = matchMedia('(forced-colors: active)');
   const passive = {capture:true, passive:true};
-  let pointerId = null, touchId = null, frame = 0;
+  let pointerId = null, touchId = null, touchTarget = null;
+  let input = '', frame = 0, previousTime = 0;
   let x = 0, y = 0, ringX = 0, ringY = 0;
 
-  function draw() {
+  function place(node, left, top) {
+    node.style.transform = 'translate3d('+left+'px,'+top+'px,0) translate(-50%,-50%)';
+  }
+  function draw(now) {
     frame = 0;
-    const gain = reduced.matches ? 1 : root.dataset.lacquerInput === 'touch' ? .28 : .16;
+    const step = previousTime ? (now - previousTime) / (1000 / 60) : 1;
+    previousTime = now;
+    const gain = reduced.matches ? 1 : 1 - Math.pow(input === 'touch' ? .72 : .84, step);
     ringX += (x - ringX) * gain;
     ringY += (y - ringY) * gain;
-    ring.style.left = ringX + 'px';
-    ring.style.top = ringY + 'px';
-    if (Math.abs(x - ringX) + Math.abs(y - ringY) > .05) frame = requestAnimationFrame(draw);
+    place(dot, x, y);
+    if (Math.abs(x-ringX) + Math.abs(y-ringY) < .15) {
+      ringX = x; ringY = y; previousTime = 0;
+    } else frame = requestAnimationFrame(draw);
+    place(ring, ringX, ringY);
   }
   function clear() {
+    if (touchTarget) {
+      touchTarget.removeEventListener('touchend', endTouch, true);
+      touchTarget.removeEventListener('touchcancel', endTouch, true);
+      touchTarget.removeEventListener('touchmove', detachedMove, true);
+      touchTarget = null;
+    }
     cancelAnimationFrame(frame);
-    frame = 0;
+    previousTime = frame = 0;
     pointerId = touchId = null;
-    delete root.dataset.lacquerInput;
-    delete dot.dataset.mode;
-    delete ring.dataset.mode;
+    if (input) {
+      input = '';
+      delete root.dataset.lacquerInput;
+      delete dot.dataset.mode;
+      delete ring.dataset.mode;
+    }
   }
-  function show(input, point, target) {
-    if (contrast.matches || document.querySelector('dialog[open]')) {clear();return}
-    x = point.clientX;
-    y = point.clientY;
-    if (root.dataset.lacquerInput !== input) {
-      ringX = x; ringY = y;
-      ring.style.left = x + 'px'; ring.style.top = y + 'px';
+  function show(kind, point, target) {
+    if (contrast.matches || dialogs.some(dialog => dialog.open)) {clear();return}
+    x = point.clientX; y = point.clientY;
+    if (input !== kind) {
+      input = kind;
+      ringX = x; ringY = y; previousTime = 0;
+      place(dot, x, y); place(ring, x, y);
       root.dataset.lacquerInput = input;
     }
     let mode = '';
-    if (input === 'mouse') {
+    if (kind === 'mouse') {
       if (target.closest?.('.choice')) mode = 'card';
       else if (target.closest?.('a,button,input,select,label,summary,[role=button],#object,[data-cell],[data-stock],[data-sort-handle]')) mode = 'button';
     }
     if (ring.dataset.mode !== mode) dot.dataset.mode = ring.dataset.mode = mode;
-    dot.style.left = x + 'px'; dot.style.top = y + 'px';
     if (!frame) frame = requestAnimationFrame(draw);
   }
-  function pointerSample(e) {
+  function sample(e) {
     if (e.pointerType === 'mouse') {
-      if (pointerId === null && touchId === null) show('mouse', e, e.target);
+      if (pointerId === null && touchId === null && !e.sourceCapabilities?.firesTouchEvents) show('mouse', e, e.target);
     } else if (e.isPrimary) {
       if (e.type === 'pointerdown') pointerId = e.pointerId;
       if (e.pointerId === pointerId && touchId === null) show('touch', e, e.target);
     }
   }
-  window.addEventListener('pointerdown', pointerSample, passive);
-  window.addEventListener('pointermove', pointerSample, passive);
-  for (const event of ['pointerup','pointercancel']) window.addEventListener(event, e => {
+  window.addEventListener('pointerdown', sample, passive);
+  window.addEventListener('pointermove', sample, passive);
+  window.addEventListener('pointerup', e => {
+    if (e.pointerId === pointerId) clear();
+  }, passive);
+  window.addEventListener('pointercancel', e => {
     if (e.pointerId !== pointerId) return;
     pointerId = null;
-    // Native panning can cancel the pointer while the finger is still moving.
+    // A native pan cancels its pointer stream before the finger lifts.
     if (touchId === null) clear();
   }, passive);
+  function moveTouch(e) {
+    for (const finger of e.changedTouches) {
+      if (finger.identifier === touchId) {show('touch', finger, e.target);break}
+    }
+  }
+  function detachedMove(e) { if (!touchTarget?.isConnected) moveTouch(e) }
+  function endTouch(e) {
+    for (const finger of e.touches) if (finger.identifier === touchId) return;
+    if (touchId !== null) clear();
+  }
   window.addEventListener('touchstart', e => {
     if (touchId !== null || e.touches.length !== 1) return;
     const first = e.touches[0];
     touchId = first.identifier;
+    touchTarget = first.target || e.target;
+    // A picked-up piece can be removed from the DOM before touchend is delivered to it.
+    touchTarget.addEventListener('touchend', endTouch, passive);
+    touchTarget.addEventListener('touchcancel', endTouch, passive);
+    touchTarget.addEventListener('touchmove', detachedMove, passive);
     show('touch', first, e.target);
   }, passive);
-  window.addEventListener('touchmove', e => {
-    const finger = Array.from(e.changedTouches).find(t => t.identifier === touchId);
-    if (finger) show('touch', finger, e.target);
-  }, passive);
-  for (const event of ['touchend','touchcancel']) window.addEventListener(event, e => {
-    if (Array.from(e.changedTouches).some(t => t.identifier === touchId)) clear();
-  }, passive);
+  window.addEventListener('touchmove', moveTouch, passive);
+  window.addEventListener('touchend', endTouch, passive);
+  window.addEventListener('touchcancel', endTouch, passive);
   window.addEventListener('pointerout', e => {
-    if (e.pointerType === 'mouse' && !e.relatedTarget && root.dataset.lacquerInput === 'mouse') clear();
+    if (e.pointerType === 'mouse' && !e.relatedTarget && input === 'mouse') clear();
   }, passive);
   window.addEventListener('blur', clear);
   window.addEventListener('pagehide', clear);
+  window.addEventListener('pageshow', clear);
   document.addEventListener('visibilitychange', () => { if (document.hidden) clear() });
   contrast.addEventListener('change', clear);
 })();

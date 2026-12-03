@@ -13,7 +13,7 @@ html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink)}
 .cover::before{content:"";position:absolute;z-index:-1;inset:clamp(11px,1.5vw,25px);border:1px solid #57453130;pointer-events:none}
 .cover::after{content:"";position:absolute;inset:0;z-index:2;opacity:.105;mix-blend-mode:multiply;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23968574' filter='url(%23g)' opacity='.6' d='M0 0h180v180H0z'/%3E%3C/svg%3E")}
 #grain-lines{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;color:#8f6d51}
-#wash{position:absolute;inset:-15%;pointer-events:none;z-index:-1;background:radial-gradient(ellipse 22% 26% at var(--px,50%) var(--py,55%),#fff4d64a,transparent 100%);opacity:0;transition:opacity .4s}
+#wash{position:absolute;left:0;top:0;width:57.2%;height:67.6%;pointer-events:none;z-index:-1;will-change:transform;background:radial-gradient(ellipse closest-side,#fff4d64a,transparent 100%);opacity:0;transition:opacity .4s}
 .cover.tracking #wash{opacity:1}
 .hero{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.24fr);align-items:center;width:min(1540px,100%);margin:auto;gap:clamp(22px,3vw,60px)}
 .info{position:relative;z-index:1;justify-self:start;align-self:center;text-align:left;user-select:none;margin-left:clamp(21px,5.4vw,105px)}
@@ -145,6 +145,7 @@ const faces=[ // height in mm, exposed lacquer strata on the presentation model
   [1.7,2.25,[51,33,28]],[2.25,2.45,[165,77,54]],[2.45,3.3,[68,42,34]],
   [3.3,3.72,[45,31,28]],[3.72,4,[126,80,62]]
 ];
+let materialWidth=0,materialHeight=0,materials;
 function render(target){
  const c=target.getContext('2d'),w=target.width,h=target.height;
  c.clearRect(0,0,w,h);
@@ -164,12 +165,25 @@ function render(target){
  }
  runs.sort((a,b)=>a.reduce((s,p)=>s+mv(...p,0)[2],0)/a.length-b.reduce((s,p)=>s+mv(...p,0)[2],0)/b.length);
  c.lineJoin='round';
- for(const contour of runs){
-   for(const [z0,z1,base] of faces){
-     const pts=[...contour.map(p=>mv(...p,z0)),...contour.slice().reverse().map(p=>mv(...p,z1))];
+ if(materialWidth!==w||materialHeight!==h){
+   materialWidth=w;materialHeight=h;
+   materials=faces.map(([,,base])=>{
      const mat=c.createLinearGradient(.12*w,.18*h,.91*w,.64*h);
-     for(const [stop,l] of [[0,.68],[.28,1.05],[.52,.76],[.78,1.12],[1,.72]])mat.addColorStop(stop,'rgb('+base.map(t=>Math.round(t*l)).join(',')+')');
-     trace(pts,mat,mat);
+     for(const [stop,l] of [[0,.68],[.28,1.05],[.52,.76],[.78,1.12],[1,.72]])
+       mat.addColorStop(stop,'rgb('+base.map(t=>Math.round(t*l)).join(',')+')');
+     return mat;
+   });
+ }
+ for(const contour of runs){
+   const base=contour.map(p=>xy(mv(...p,0)));
+   const step=mv(0,0,1),zx=step[0]*sc,zy=-step[1]*sc;
+   for(let i=0;i<faces.length;i++){
+     const [z0,z1]=faces[i];
+     c.beginPath();c.moveTo(base[0][0]+zx*z0,base[0][1]+zy*z0);
+     for(let j=1;j<base.length;j++)c.lineTo(base[j][0]+zx*z0,base[j][1]+zy*z0);
+     for(let j=base.length-1;j>=0;j--)c.lineTo(base[j][0]+zx*z1,base[j][1]+zy*z1);
+     c.closePath();c.fillStyle=c.strokeStyle=materials[i];c.fill();
+     c.lineWidth=Math.max(.25,w/2400);c.stroke();
    }
  }
  const grad=(x0,y0,x1,y1,colors)=>{let g=c.createLinearGradient(w*x0,h*y0,w*x1,h*y1);for(const [i,color] of colors)g.addColorStop(i,color);return g};
@@ -237,60 +251,72 @@ function selectionLink(){
 selectionLink();
 window.addEventListener('hashchange',selectionLink);
 function makeEtch(group,ring,sigma=170,strength=.38){
-  const NS='http://www.w3.org/2000/svg';
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const layers=[];
+  // The Gaussian pull never exceeds strength * sigma * exp(-1/2).
+  // A segment farther outside the fixed viewBox can never enter the picture.
+  const margin=Math.ceil(strength*sigma*Math.exp(-.5))+2;
+  const view=group.ownerSVGElement.viewBox.baseVal;
   for(const [cx,cy,start,end,angle] of [[-40,-113,13,25,-38],[1490,1075,16,27,28]]){
+    const rad=angle*Math.PI/180,ca=Math.cos(rad),sa=Math.sin(rad);
     for(let k=0;k<6;k++){
-      const scale=start+(end-start)*k/5,rad=angle*Math.PI/180,ca=Math.cos(rad),sa=Math.sin(rad);
-      const pts=ring.map(([x,y])=>{const px=x*scale,py=-y*scale;return [cx+px*ca-py*sa,cy+px*sa+py*ca]});
-      const el=document.createElementNS(NS,'path');
+      const scale=start+(end-start)*k/5;
+      const contour=ring.map(([x,y])=>[cx+scale*(x*ca+y*sa),cy+scale*(x*sa-y*ca)]);
+      const points=[];let connected=false;
+      for(let i=0;i<contour.length;i++){
+        const a=contour[i],b=contour[(i+1)%contour.length];
+        if(Math.max(a[0],b[0]) < -margin || Math.min(a[0],b[0]) > view.width+margin ||
+           Math.max(a[1],b[1]) < -margin || Math.min(a[1],b[1]) > view.height+margin){connected=false;continue}
+        if(!connected)points.push(['M',...a]);
+        points.push(['L',...b]);connected=true;
+      }
+      const el=document.createElementNS('http://www.w3.org/2000/svg','path');
       el.setAttribute('vector-effect','non-scaling-stroke');
       el.setAttribute('opacity',k===2?'.23':'.13');
-      group.append(el);
-      layers.push({el,pts,cur:new Float64Array(pts.length*2)});
+      const rest=points.map(([cmd,x,y])=>cmd+x.toFixed(1)+' '+y.toFixed(1)).join('');
+      el.setAttribute('d',rest);group.append(el);
+      layers.push({el,points,rest,cur:new Float64Array(points.length*2)});
     }
   }
   let pointer=null,raf=0,sx=0,sy=0;
-  function draw(layer){
-    const {el,pts,cur}=layer;let d='';
-    for(let i=0;i<pts.length;i++){
-      d+=(i?'L':'M')+(pts[i][0]+cur[i*2]).toFixed(1)+' '+(pts[i][1]+cur[i*2+1]).toFixed(1);
-    }
-    el.setAttribute('d',d+'Z');
-  }
   function frame(){
     raf=0;
     if(pointer){sx+=(pointer.x-sx)*.22;sy+=(pointer.y-sy)*.22}
-    let alive=false;
-    for(const layer of layers){
-      const {pts,cur}=layer;let moved=false;
-      for(let i=0;i<pts.length;i++){
-        let tx=0,ty=0;
-        if(pointer){
-          const dx=sx-pts[i][0],dy=sy-pts[i][1],d2=dx*dx+dy*dy;
-          const f=strength*Math.exp(-d2/(2*sigma*sigma));
-          tx=dx*f;ty=dy*f;
+    let moving=!!pointer && (Math.abs(pointer.x-sx)+Math.abs(pointer.y-sy)>.1);
+    for(const {points,cur,el,rest} of layers){
+      let changed=false;
+      for(let i=0;i<points.length;i++){
+        const [,x,y]=points[i],dx=sx-x,dy=sy-y;
+        const influence=pointer?strength*Math.exp(-(dx*dx+dy*dy)/(2*sigma*sigma)):0;
+        const tx=dx*influence,ty=dy*influence;
+        const ex=tx-cur[2*i],ey=ty-cur[2*i+1];
+        if(Math.max(Math.abs(ex),Math.abs(ey))>.12){
+          cur[2*i]+=ex*.16;cur[2*i+1]+=ey*.16;changed=moving=true;
+        }else if(!pointer && (cur[2*i]||cur[2*i+1])){
+          cur[2*i]=cur[2*i+1]=0;changed=true;
         }
-        const cx=cur[i*2],cy=cur[i*2+1];
-        const nx=cx+(tx-cx)*.16,ny=cy+(ty-cy)*.16;
-        if(Math.abs(nx-tx)>.02||Math.abs(ny-ty)>.02||Math.abs(nx)>.02||Math.abs(ny)>.02)moved=true;
-        cur[i*2]=nx;cur[i*2+1]=ny;
       }
-      if(moved||pointer)alive=true;
-      draw(layer);
+      if(changed){
+        if(!pointer && !cur.some(v=>v!==0)){el.setAttribute('d',rest);continue}
+        let d='';
+        for(let i=0;i<points.length;i++){
+          const [cmd,x,y]=points[i];d+=cmd+(x+cur[i*2]).toFixed(1)+' '+(y+cur[i*2+1]).toFixed(1);
+        }
+        el.setAttribute('d',d);
+      }
     }
-    if(alive&&!reduced.matches)raf=requestAnimationFrame(frame);
-    else if(!pointer){for(const layer of layers){layer.cur.fill(0);draw(layer)}}
+    if(moving)kick();
   }
   function kick(){if(!raf&&!reduced.matches)raf=requestAnimationFrame(frame)}
-  function paint(){for(const layer of layers)draw(layer)}
-  paint();
-  reduced.addEventListener('change',()=>{if(reduced.matches){cancelAnimationFrame(raf);raf=0;pointer=null;for(const layer of layers){layer.cur.fill(0);draw(layer)}}});
+  function reset(){
+    cancelAnimationFrame(raf);raf=0;pointer=null;
+    for(const l of layers){l.cur.fill(0);l.el.setAttribute('d',l.rest)}
+  }
+  reduced.addEventListener('change',()=>{if(reduced.matches)reset()});
   return {
-    point(svg,x,y){pointer={x,y};if(!sx&&!sy){sx=x;sy=y}kick()},
-    release(){pointer=null;kick()},
-    static:paint
+    point(svg,x,y){if(!pointer){sx=x;sy=y}pointer={x,y};kick()},
+    release(){if(pointer){pointer=null;kick()}},
+    reset
   };
 }
 const RING=outlines.CCC['0'];
@@ -363,8 +389,8 @@ function pointCapsule(x,y){
 function pointerDecor(x,y,magnet){
  if(reduced.matches||exiting||document.documentElement.classList.contains('from-menu'))return;
  cover.classList.add('tracking');
- const frame=cover.getBoundingClientRect(),nx=(x-frame.left)/frame.width,ny=(y-frame.top)/frame.height;
- wash.style.setProperty('--px',(nx*100+15)/1.3+'%');wash.style.setProperty('--py',(ny*100+15)/1.3+'%');
+ const frame=cover.getBoundingClientRect();
+ wash.style.transform='translate3d('+(x-frame.left)+'px,'+(y-frame.top)+'px,0) translate(-50%,-50%)';
  if(magnet) pointCapsule(x,y); else easeCapsuleHome();
 }
 function releaseDecor(){
@@ -508,81 +534,113 @@ redraw();
   const root = document.documentElement;
   const dot = document.getElementById('cursor-dot');
   const ring = document.getElementById('cursor-ring');
+  const dialogs = Array.from(document.querySelectorAll('dialog'));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const contrast = matchMedia('(forced-colors: active)');
   const passive = {capture:true, passive:true};
-  let pointerId = null, touchId = null, frame = 0;
+  let pointerId = null, touchId = null, touchTarget = null;
+  let input = '', frame = 0, previousTime = 0;
   let x = 0, y = 0, ringX = 0, ringY = 0;
 
-  function draw() {
+  function place(node, left, top) {
+    node.style.transform = 'translate3d('+left+'px,'+top+'px,0) translate(-50%,-50%)';
+  }
+  function draw(now) {
     frame = 0;
-    const gain = reduced.matches ? 1 : root.dataset.lacquerInput === 'touch' ? .28 : .16;
+    const step = previousTime ? (now - previousTime) / (1000 / 60) : 1;
+    previousTime = now;
+    const gain = reduced.matches ? 1 : 1 - Math.pow(input === 'touch' ? .72 : .84, step);
     ringX += (x - ringX) * gain;
     ringY += (y - ringY) * gain;
-    ring.style.left = ringX + 'px';
-    ring.style.top = ringY + 'px';
-    if (Math.abs(x - ringX) + Math.abs(y - ringY) > .05) frame = requestAnimationFrame(draw);
+    place(dot, x, y);
+    if (Math.abs(x-ringX) + Math.abs(y-ringY) < .15) {
+      ringX = x; ringY = y; previousTime = 0;
+    } else frame = requestAnimationFrame(draw);
+    place(ring, ringX, ringY);
   }
   function clear() {
+    if (touchTarget) {
+      touchTarget.removeEventListener('touchend', endTouch, true);
+      touchTarget.removeEventListener('touchcancel', endTouch, true);
+      touchTarget.removeEventListener('touchmove', detachedMove, true);
+      touchTarget = null;
+    }
     cancelAnimationFrame(frame);
-    frame = 0;
+    previousTime = frame = 0;
     pointerId = touchId = null;
-    delete root.dataset.lacquerInput;
-    delete dot.dataset.mode;
-    delete ring.dataset.mode;
+    if (input) {
+      input = '';
+      delete root.dataset.lacquerInput;
+      delete dot.dataset.mode;
+      delete ring.dataset.mode;
+    }
   }
-  function show(input, point, target) {
-    if (contrast.matches || document.querySelector('dialog[open]')) {clear();return}
-    x = point.clientX;
-    y = point.clientY;
-    if (root.dataset.lacquerInput !== input) {
-      ringX = x; ringY = y;
-      ring.style.left = x + 'px'; ring.style.top = y + 'px';
+  function show(kind, point, target) {
+    if (contrast.matches || dialogs.some(dialog => dialog.open)) {clear();return}
+    x = point.clientX; y = point.clientY;
+    if (input !== kind) {
+      input = kind;
+      ringX = x; ringY = y; previousTime = 0;
+      place(dot, x, y); place(ring, x, y);
       root.dataset.lacquerInput = input;
     }
     let mode = '';
-    if (input === 'mouse') {
+    if (kind === 'mouse') {
       if (target.closest?.('.choice')) mode = 'card';
       else if (target.closest?.('a,button,input,select,label,summary,[role=button],#object,[data-cell],[data-stock],[data-sort-handle]')) mode = 'button';
     }
     if (ring.dataset.mode !== mode) dot.dataset.mode = ring.dataset.mode = mode;
-    dot.style.left = x + 'px'; dot.style.top = y + 'px';
     if (!frame) frame = requestAnimationFrame(draw);
   }
-  function pointerSample(e) {
+  function sample(e) {
     if (e.pointerType === 'mouse') {
-      if (pointerId === null && touchId === null) show('mouse', e, e.target);
+      if (pointerId === null && touchId === null && !e.sourceCapabilities?.firesTouchEvents) show('mouse', e, e.target);
     } else if (e.isPrimary) {
       if (e.type === 'pointerdown') pointerId = e.pointerId;
       if (e.pointerId === pointerId && touchId === null) show('touch', e, e.target);
     }
   }
-  window.addEventListener('pointerdown', pointerSample, passive);
-  window.addEventListener('pointermove', pointerSample, passive);
-  for (const event of ['pointerup','pointercancel']) window.addEventListener(event, e => {
+  window.addEventListener('pointerdown', sample, passive);
+  window.addEventListener('pointermove', sample, passive);
+  window.addEventListener('pointerup', e => {
+    if (e.pointerId === pointerId) clear();
+  }, passive);
+  window.addEventListener('pointercancel', e => {
     if (e.pointerId !== pointerId) return;
     pointerId = null;
-    // Native panning can cancel the pointer while the finger is still moving.
+    // A native pan cancels its pointer stream before the finger lifts.
     if (touchId === null) clear();
   }, passive);
+  function moveTouch(e) {
+    for (const finger of e.changedTouches) {
+      if (finger.identifier === touchId) {show('touch', finger, e.target);break}
+    }
+  }
+  function detachedMove(e) { if (!touchTarget?.isConnected) moveTouch(e) }
+  function endTouch(e) {
+    for (const finger of e.touches) if (finger.identifier === touchId) return;
+    if (touchId !== null) clear();
+  }
   window.addEventListener('touchstart', e => {
     if (touchId !== null || e.touches.length !== 1) return;
     const first = e.touches[0];
     touchId = first.identifier;
+    touchTarget = first.target || e.target;
+    // A picked-up piece can be removed from the DOM before touchend is delivered to it.
+    touchTarget.addEventListener('touchend', endTouch, passive);
+    touchTarget.addEventListener('touchcancel', endTouch, passive);
+    touchTarget.addEventListener('touchmove', detachedMove, passive);
     show('touch', first, e.target);
   }, passive);
-  window.addEventListener('touchmove', e => {
-    const finger = Array.from(e.changedTouches).find(t => t.identifier === touchId);
-    if (finger) show('touch', finger, e.target);
-  }, passive);
-  for (const event of ['touchend','touchcancel']) window.addEventListener(event, e => {
-    if (Array.from(e.changedTouches).some(t => t.identifier === touchId)) clear();
-  }, passive);
+  window.addEventListener('touchmove', moveTouch, passive);
+  window.addEventListener('touchend', endTouch, passive);
+  window.addEventListener('touchcancel', endTouch, passive);
   window.addEventListener('pointerout', e => {
-    if (e.pointerType === 'mouse' && !e.relatedTarget && root.dataset.lacquerInput === 'mouse') clear();
+    if (e.pointerType === 'mouse' && !e.relatedTarget && input === 'mouse') clear();
   }, passive);
   window.addEventListener('blur', clear);
   window.addEventListener('pagehide', clear);
+  window.addEventListener('pageshow', clear);
   document.addEventListener('visibilitychange', () => { if (document.hidden) clear() });
   contrast.addEventListener('change', clear);
 })();

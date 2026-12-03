@@ -234,65 +234,72 @@ if(location.hash==='#from-play'){
 const RING=[[-15.7812,-9.1389],[-14.6423,-9.2736],[-13.6961,-9.4592],[-12.833,-9.7123],[-11.9394,-10.0626],[-11.202,-10.4102],[-10.2566,-10.922],[-7.4983,-12.6104],[-6.0993,-13.3951],[-5.2843,-13.7913],[-4.6579,-14.0602],[-3.7943,-14.3778],[-3.1242,-14.5829],[-2.2148,-14.8083],[-1.3057,-14.9741],[-0.4174,-15.0753],[0.4328,-15.1083],[1.2398,-15.074],[2.0011,-14.9748],[2.7143,-14.8127],[3.3767,-14.5903],[3.8374,-14.3859],[4.3999,-14.0663],[4.8986,-13.6965],[5.3299,-13.2802],[5.6939,-12.8257],[5.9915,-12.3447],[6.2235,-11.849],[6.4235,-11.2261],[6.532,-10.6137],[6.5606,-10.0252],[6.5039,-9.3708],[6.3799,-8.8815],[6.1781,-8.4474],[5.8901,-8.0696],[5.5236,-7.7519],[5.1051,-7.5066],[4.5732,-7.3234],[4.3025,-7.2787],[3.9365,-7.2652],[3.2808,-7.3614],[2.6045,-7.6011],[2.0034,-7.916],[1.3783,-8.3267],[-0.8043,-10.0233],[-1.6696,-10.6353],[-2.1943,-10.941],[-2.6079,-11.1374],[-3.0198,-11.2892],[-3.4261,-11.3922],[-3.9307,-11.4499],[-4.43,-11.4221],[-4.9211,-11.3023],[-5.3927,-11.0902],[-5.8298,-10.7901],[-6.1373,-10.4903],[-6.3852,-10.1491],[-6.6072,-9.6708],[-6.7408,-9.1429],[-6.8006,-8.4546],[-6.7704,-7.8336],[-6.6561,-7.1902],[-6.447,-6.5387],[-6.2019,-6.015],[-5.8022,-5.3903],[-5.4021,-4.9212],[-4.9307,-4.4948],[-4.5291,-4.2066],[-3.9423,-3.8734],[-3.2969,-3.5979],[-2.5981,-3.3832],[-1.853,-3.2326],[-1.0588,-3.147],[-0.4343,-3.1269],[0.6582,-3.1799],[1.8029,-3.3403],[3.1882,-3.661],[4.3127,-4.0245],[5.3844,-4.4658],[6.6151,-5.082],[7.622,-5.6591],[10.376,-7.345],[11.3106,-7.851],[12.0348,-8.1923],[12.9101,-8.5356],[13.7518,-8.7826],[14.6783,-8.9643],[15.8051,-9.0975],[15.3523,-8.0438],[15.0399,-7.1316],[14.8276,-6.2576],[14.684,-5.3067],[14.6165,-4.4961],[14.587,-3.4215],[14.6701,-0.1885],[14.6665,0.961],[14.5858,2.3193],[14.4346,3.4487],[14.1913,4.5858],[13.7823,5.9262],[13.2643,7.1761],[12.7628,8.1061],[12.4346,8.6107],[11.968,9.2204],[11.471,9.757],[10.9472,10.2194],[10.5398,10.5163],[9.9819,10.8436],[9.4122,11.0906],[8.836,11.2559],[8.2605,11.3439],[7.6951,11.3611],[7.1498,11.3142],[6.5104,11.1759],[5.9257,10.9638],[5.4018,10.6943],[4.8634,10.3179],[4.5017,9.9659],[4.2266,9.5741],[4.0727,9.2273],[3.9628,8.7565],[3.9421,8.2708],[3.9873,7.8919],[4.117,7.4497],[4.3237,7.0417],[4.6033,6.6646],[4.8771,6.3837],[5.1944,6.1197],[5.555,5.8708],[6.0663,5.5784],[7.0105,5.1437],[8.9547,4.3683],[9.6971,4.0436],[10.3703,3.6929],[10.9493,3.3102],[11.51,2.8062],[11.7669,2.4918],[11.9307,2.2383],[12.1052,1.8787],[12.2012,1.5924],[12.2977,0.976],[12.2748,0.447],[12.1552,-0.0651],[11.982,-0.4552],[11.6788,-0.8866],[11.2883,-1.2662],[10.7222,-1.6622],[10.1693,-1.9466],[9.5581,-2.1684],[8.8861,-2.3139],[8.3135,-2.3634],[7.7162,-2.3452],[7.1148,-2.2533],[6.5085,-2.0795],[6.0557,-1.8917],[5.4694,-1.5704],[4.905,-1.1709],[4.3601,-0.69],[3.8475,-0.1362],[3.3678,0.4907],[2.9239,1.1895],[2.5197,1.9568],[2.1564,2.7923],[1.8401,3.677],[1.5759,4.5934],[1.416,5.2872],[1.257,6.2069],[1.1753,6.8959],[1.1101,7.8103],[1.09,9.4296],[1.173,12.6583],[1.1439,13.7208],[1.0774,14.5186],[0.937,15.4483],[0.7301,16.3007],[0.4242,17.194],[-0.0239,18.2364],[-0.71,17.3174],[-1.3438,16.5908],[-1.9946,15.9698],[-2.7448,15.3711],[-3.4145,14.9063],[-4.3304,14.3435],[-7.1718,12.7989],[-8.5508,11.9797],[-9.3015,11.472],[-9.8476,11.064],[-10.5544,10.4749],[-11.0671,9.9971],[-11.717,9.3222],[-12.3151,8.6178],[-12.8469,7.8991],[-13.3005,7.1793],[-13.6744,6.4633],[-13.9691,5.7544],[-14.1853,5.0557],[-14.3239,4.3709],[-14.3773,3.8696],[-14.3817,3.2228],[-14.3108,2.6059],[-14.166,2.0243],[-13.9544,1.4818],[-13.6866,0.9836],[-13.3733,0.5348],[-12.9338,0.0502],[-12.4577,-0.3501],[-11.9624,-0.6691],[-11.3673,-0.9471],[-10.8816,-1.0844],[-10.4047,-1.1267],[-9.9335,-1.0662],[-9.4752,-0.9076],[-9.0535,-0.6679],[-8.6289,-0.2988],[-8.4548,-0.0867],[-8.2601,0.2235],[-8.0156,0.8395],[-7.885,1.545],[-7.8572,2.223],[-7.9002,2.9697],[-8.2783,5.7082],[-8.3756,6.7635],[-8.3781,7.3708],[-8.3414,7.8272],[-8.2668,8.2598],[-8.1529,8.6632],[-7.9506,9.129],[-7.6768,9.5475],[-7.3275,9.913],[-6.908,10.2153],[-6.4296,10.4438],[-6.0162,10.5602],[-5.5967,10.6043],[-5.0716,10.5574],[-4.5476,10.4091],[-3.9216,10.1168],[-3.3989,9.7802],[-2.8988,9.3595],[-2.4392,8.8526],[-2.1082,8.3785],[-1.767,7.72],[-1.5609,7.139],[-1.4273,6.5175],[-1.3785,6.0257],[-1.3833,5.3509],[-1.4674,4.6542],[-1.6309,3.9417],[-1.873,3.2211],[-2.196,2.4904],[-2.4909,1.9396],[-3.083,1.0199],[-3.7943,0.1088],[-4.7646,-0.9306],[-5.6417,-1.7226],[-6.5596,-2.4301],[-7.7087,-3.1879],[-8.7119,-3.7713],[-11.5489,-5.3133],[-12.4545,-5.8698],[-13.1121,-6.3262],[-13.8471,-6.9127],[-14.4818,-7.5181],[-15.1025,-8.2296]];
 /* Shared etched background. Lines are pulled toward the pointer. */
 function makeEtch(group,ring,sigma=170,strength=.38){
-  const NS='http://www.w3.org/2000/svg';
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const layers=[];
+  // The Gaussian pull never exceeds strength * sigma * exp(-1/2).
+  // A segment farther outside the fixed viewBox can never enter the picture.
+  const margin=Math.ceil(strength*sigma*Math.exp(-.5))+2;
+  const view=group.ownerSVGElement.viewBox.baseVal;
   for(const [cx,cy,start,end,angle] of [[-40,-113,13,25,-38],[1490,1075,16,27,28]]){
+    const rad=angle*Math.PI/180,ca=Math.cos(rad),sa=Math.sin(rad);
     for(let k=0;k<6;k++){
-      const scale=start+(end-start)*k/5,rad=angle*Math.PI/180,ca=Math.cos(rad),sa=Math.sin(rad);
-      const pts=ring.map(([x,y])=>{const px=x*scale,py=-y*scale;return [cx+px*ca-py*sa,cy+px*sa+py*ca]});
-      const el=document.createElementNS(NS,'path');
+      const scale=start+(end-start)*k/5;
+      const contour=ring.map(([x,y])=>[cx+scale*(x*ca+y*sa),cy+scale*(x*sa-y*ca)]);
+      const points=[];let connected=false;
+      for(let i=0;i<contour.length;i++){
+        const a=contour[i],b=contour[(i+1)%contour.length];
+        if(Math.max(a[0],b[0]) < -margin || Math.min(a[0],b[0]) > view.width+margin ||
+           Math.max(a[1],b[1]) < -margin || Math.min(a[1],b[1]) > view.height+margin){connected=false;continue}
+        if(!connected)points.push(['M',...a]);
+        points.push(['L',...b]);connected=true;
+      }
+      const el=document.createElementNS('http://www.w3.org/2000/svg','path');
       el.setAttribute('vector-effect','non-scaling-stroke');
       el.setAttribute('opacity',k===2?'.23':'.13');
-      group.append(el);
-      layers.push({el,pts,cur:new Float64Array(pts.length*2)});
+      const rest=points.map(([cmd,x,y])=>cmd+x.toFixed(1)+' '+y.toFixed(1)).join('');
+      el.setAttribute('d',rest);group.append(el);
+      layers.push({el,points,rest,cur:new Float64Array(points.length*2)});
     }
   }
   let pointer=null,raf=0,sx=0,sy=0;
-  function draw(layer){
-    const {el,pts,cur}=layer;let d='';
-    for(let i=0;i<pts.length;i++){
-      d+=(i?'L':'M')+(pts[i][0]+cur[i*2]).toFixed(1)+' '+(pts[i][1]+cur[i*2+1]).toFixed(1);
-    }
-    el.setAttribute('d',d+'Z');
-  }
   function frame(){
     raf=0;
     if(pointer){sx+=(pointer.x-sx)*.22;sy+=(pointer.y-sy)*.22}
-    let alive=false;
-    for(const layer of layers){
-      const {pts,cur}=layer;let moved=false;
-      for(let i=0;i<pts.length;i++){
-        let tx=0,ty=0;
-        if(pointer){
-          const dx=sx-pts[i][0],dy=sy-pts[i][1],d2=dx*dx+dy*dy;
-          const f=strength*Math.exp(-d2/(2*sigma*sigma));
-          tx=dx*f;ty=dy*f;
+    let moving=!!pointer && (Math.abs(pointer.x-sx)+Math.abs(pointer.y-sy)>.1);
+    for(const {points,cur,el,rest} of layers){
+      let changed=false;
+      for(let i=0;i<points.length;i++){
+        const [,x,y]=points[i],dx=sx-x,dy=sy-y;
+        const influence=pointer?strength*Math.exp(-(dx*dx+dy*dy)/(2*sigma*sigma)):0;
+        const tx=dx*influence,ty=dy*influence;
+        const ex=tx-cur[2*i],ey=ty-cur[2*i+1];
+        if(Math.max(Math.abs(ex),Math.abs(ey))>.12){
+          cur[2*i]+=ex*.16;cur[2*i+1]+=ey*.16;changed=moving=true;
+        }else if(!pointer && (cur[2*i]||cur[2*i+1])){
+          cur[2*i]=cur[2*i+1]=0;changed=true;
         }
-        const cx=cur[i*2],cy=cur[i*2+1];
-        const nx=cx+(tx-cx)*.16,ny=cy+(ty-cy)*.16;
-        if(Math.abs(nx-tx)>.02||Math.abs(ny-ty)>.02||Math.abs(nx)>.02||Math.abs(ny)>.02)moved=true;
-        cur[i*2]=nx;cur[i*2+1]=ny;
       }
-      if(moved||pointer)alive=true;
-      draw(layer);
+      if(changed){
+        if(!pointer && !cur.some(v=>v!==0)){el.setAttribute('d',rest);continue}
+        let d='';
+        for(let i=0;i<points.length;i++){
+          const [cmd,x,y]=points[i];d+=cmd+(x+cur[i*2]).toFixed(1)+' '+(y+cur[i*2+1]).toFixed(1);
+        }
+        el.setAttribute('d',d);
+      }
     }
-    if(alive&&!reduced.matches)raf=requestAnimationFrame(frame);
-    else if(!pointer){for(const layer of layers){layer.cur.fill(0);draw(layer)}}
+    if(moving)kick();
   }
   function kick(){if(!raf&&!reduced.matches)raf=requestAnimationFrame(frame)}
-  function paint(){for(const layer of layers)draw(layer)}
   function reset(){
-    cancelAnimationFrame(raf);raf=0;pointer=null;sx=sy=0;
-    for(const layer of layers){layer.cur.fill(0);draw(layer)}
+    cancelAnimationFrame(raf);raf=0;pointer=null;
+    for(const l of layers){l.cur.fill(0);l.el.setAttribute('d',l.rest)}
   }
-  paint();
   reduced.addEventListener('change',()=>{if(reduced.matches)reset()});
   return {
     point(svg,x,y){if(!pointer){sx=x;sy=y}pointer={x,y};kick()},
-    release(){pointer=null;kick()},
-    reset,
-    static:paint
+    release(){if(pointer){pointer=null;kick()}},
+    reset
   };
 }
 const etch=makeEtch(document.getElementById('etch'),RING);
@@ -339,6 +346,7 @@ function initRoam(canvas,n){
   let scale=1,ox=0,oy=0,inView=true,paused=false;
   const vertices=new Float64Array(18),delta=new Float64Array(4);
   const pieces=cells.map((c,i)=>({x:0,y:0,vx:0,vy:0,q:[0,0,0,1],axis:[0,1,0],spin:.3,sx:0,sy:0,svx:0,svy:0,sq:[0,0,0,1],tq:[0,0,0,1],paper:0,spaper:0,scale:1.28,sscale:1,cell:c,i}));
+  let roamingGradient=null,lastRoamPaint=-Infinity;
   const color=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')';
   const lacquer=[[107,74,59],[69,50,43],[46,33,29]],paper=[240,229,211];
   const tones=Array.from({length:25},(_,i)=>lacquer.map(c=>color(c,paper,i/24)));
@@ -387,7 +395,8 @@ function initRoam(canvas,n){
   }
   function layout(){
     const r=canvas.getBoundingClientRect();
-    dpr=Math.min(2,devicePixelRatio||1);
+    dpr=Math.min(touchPrimary.matches?1.5:2,devicePixelRatio||1);
+    roamingGradient=null;
     w=Math.max(1,r.width);h=Math.max(1,r.height);
     canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
     scale=Math.min(w/(n+.6),h/(Math.sqrt(3)/2*n+.4));
@@ -421,10 +430,8 @@ function initRoam(canvas,n){
     for(let i=0;i<3;i++){
       const x=i===0?0:i===1?s/2:-s/2,y=i===0?-hh*2/3:hh/3;
       vertex(x,y,z,p.q,i*3);vertex(x,y,-z,p.q,(i+3)*3);
-      vertices[i*3]+=p.x;vertices[i*3+1]+=p.y;
-      vertices[(i+3)*3]+=p.x;vertices[(i+3)*3+1]+=p.y;
     }
-    ctx.save();
+    ctx.save();ctx.translate(p.x,p.y);
     if(depth>.01)for(let i=0;i<3;i++){
       const j=(i+1)%3;
       if(area(i,i+3,j+3)<=0)continue;
@@ -437,8 +444,12 @@ function initRoam(canvas,n){
         ctx.lineTo(vertices[aj]+(vertices[bj]-vertices[aj])*f,vertices[aj+1]+(vertices[bj+1]-vertices[aj+1])*f);ctx.stroke();
       }
     }
-    const grad=ctx.createLinearGradient(p.x-s*.55,p.y-s*.45,p.x+s*.55,p.y+s*.45);
-    grad.addColorStop(0,tones[tone][0]);grad.addColorStop(.5,tones[tone][1]);grad.addColorStop(1,tones[tone][2]);
+    let grad=mode==='roam'?roamingGradient:null;
+    if(!grad){
+      grad=ctx.createLinearGradient(-s*.55,-s*.45,s*.55,s*.45);
+      grad.addColorStop(0,tones[tone][0]);grad.addColorStop(.5,tones[tone][1]);grad.addColorStop(1,tones[tone][2]);
+      if(mode==='roam')roamingGradient=grad;
+    }
     ctx.globalAlpha=alpha;ctx.fillStyle=grad;ctx.strokeStyle=lines[tone];
     ctx.lineWidth=s*(.03*(1-p.paper)+.012*p.paper);
     if(area(0,1,2)>0){face(0,1,2);ctx.fill();ctx.stroke()}
@@ -452,6 +463,14 @@ function initRoam(canvas,n){
   }
   function frame(now){
     raf=0;
+    // These resting pieces drift only 5–12 CSS pixels per second. Keep
+    // touch-triggered assembly at display rate, but budget the idle canvases.
+    if(mode==='roam'&&touchPrimary.matches){
+      const interval=1000/30,elapsed=now-lastRoamPaint;
+      if(elapsed<interval-.8){raf=requestAnimationFrame(frame);return}
+      lastRoamPaint=Number.isFinite(elapsed)?now-Math.max(0,elapsed%interval):now;
+      if(now-lastRoamPaint>interval-.8)lastRoamPaint=now;
+    }else lastRoamPaint=-Infinity;
     const dt=Math.min(.06,(now-last)/1000||0);last=now;
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
     let moving=false,paperSum=0;
@@ -927,81 +946,113 @@ function pointCapsule(x,y){
   const root = document.documentElement;
   const dot = document.getElementById('cursor-dot');
   const ring = document.getElementById('cursor-ring');
+  const dialogs = Array.from(document.querySelectorAll('dialog'));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const contrast = matchMedia('(forced-colors: active)');
   const passive = {capture:true, passive:true};
-  let pointerId = null, touchId = null, frame = 0;
+  let pointerId = null, touchId = null, touchTarget = null;
+  let input = '', frame = 0, previousTime = 0;
   let x = 0, y = 0, ringX = 0, ringY = 0;
 
-  function draw() {
+  function place(node, left, top) {
+    node.style.transform = 'translate3d('+left+'px,'+top+'px,0) translate(-50%,-50%)';
+  }
+  function draw(now) {
     frame = 0;
-    const gain = reduced.matches ? 1 : root.dataset.lacquerInput === 'touch' ? .28 : .16;
+    const step = previousTime ? (now - previousTime) / (1000 / 60) : 1;
+    previousTime = now;
+    const gain = reduced.matches ? 1 : 1 - Math.pow(input === 'touch' ? .72 : .84, step);
     ringX += (x - ringX) * gain;
     ringY += (y - ringY) * gain;
-    ring.style.left = ringX + 'px';
-    ring.style.top = ringY + 'px';
-    if (Math.abs(x - ringX) + Math.abs(y - ringY) > .05) frame = requestAnimationFrame(draw);
+    place(dot, x, y);
+    if (Math.abs(x-ringX) + Math.abs(y-ringY) < .15) {
+      ringX = x; ringY = y; previousTime = 0;
+    } else frame = requestAnimationFrame(draw);
+    place(ring, ringX, ringY);
   }
   function clear() {
+    if (touchTarget) {
+      touchTarget.removeEventListener('touchend', endTouch, true);
+      touchTarget.removeEventListener('touchcancel', endTouch, true);
+      touchTarget.removeEventListener('touchmove', detachedMove, true);
+      touchTarget = null;
+    }
     cancelAnimationFrame(frame);
-    frame = 0;
+    previousTime = frame = 0;
     pointerId = touchId = null;
-    delete root.dataset.lacquerInput;
-    delete dot.dataset.mode;
-    delete ring.dataset.mode;
+    if (input) {
+      input = '';
+      delete root.dataset.lacquerInput;
+      delete dot.dataset.mode;
+      delete ring.dataset.mode;
+    }
   }
-  function show(input, point, target) {
-    if (contrast.matches || document.querySelector('dialog[open]')) {clear();return}
-    x = point.clientX;
-    y = point.clientY;
-    if (root.dataset.lacquerInput !== input) {
-      ringX = x; ringY = y;
-      ring.style.left = x + 'px'; ring.style.top = y + 'px';
+  function show(kind, point, target) {
+    if (contrast.matches || dialogs.some(dialog => dialog.open)) {clear();return}
+    x = point.clientX; y = point.clientY;
+    if (input !== kind) {
+      input = kind;
+      ringX = x; ringY = y; previousTime = 0;
+      place(dot, x, y); place(ring, x, y);
       root.dataset.lacquerInput = input;
     }
     let mode = '';
-    if (input === 'mouse') {
+    if (kind === 'mouse') {
       if (target.closest?.('.choice')) mode = 'card';
       else if (target.closest?.('a,button,input,select,label,summary,[role=button],#object,[data-cell],[data-stock],[data-sort-handle]')) mode = 'button';
     }
     if (ring.dataset.mode !== mode) dot.dataset.mode = ring.dataset.mode = mode;
-    dot.style.left = x + 'px'; dot.style.top = y + 'px';
     if (!frame) frame = requestAnimationFrame(draw);
   }
-  function pointerSample(e) {
+  function sample(e) {
     if (e.pointerType === 'mouse') {
-      if (pointerId === null && touchId === null) show('mouse', e, e.target);
+      if (pointerId === null && touchId === null && !e.sourceCapabilities?.firesTouchEvents) show('mouse', e, e.target);
     } else if (e.isPrimary) {
       if (e.type === 'pointerdown') pointerId = e.pointerId;
       if (e.pointerId === pointerId && touchId === null) show('touch', e, e.target);
     }
   }
-  window.addEventListener('pointerdown', pointerSample, passive);
-  window.addEventListener('pointermove', pointerSample, passive);
-  for (const event of ['pointerup','pointercancel']) window.addEventListener(event, e => {
+  window.addEventListener('pointerdown', sample, passive);
+  window.addEventListener('pointermove', sample, passive);
+  window.addEventListener('pointerup', e => {
+    if (e.pointerId === pointerId) clear();
+  }, passive);
+  window.addEventListener('pointercancel', e => {
     if (e.pointerId !== pointerId) return;
     pointerId = null;
-    // Native panning can cancel the pointer while the finger is still moving.
+    // A native pan cancels its pointer stream before the finger lifts.
     if (touchId === null) clear();
   }, passive);
+  function moveTouch(e) {
+    for (const finger of e.changedTouches) {
+      if (finger.identifier === touchId) {show('touch', finger, e.target);break}
+    }
+  }
+  function detachedMove(e) { if (!touchTarget?.isConnected) moveTouch(e) }
+  function endTouch(e) {
+    for (const finger of e.touches) if (finger.identifier === touchId) return;
+    if (touchId !== null) clear();
+  }
   window.addEventListener('touchstart', e => {
     if (touchId !== null || e.touches.length !== 1) return;
     const first = e.touches[0];
     touchId = first.identifier;
+    touchTarget = first.target || e.target;
+    // A picked-up piece can be removed from the DOM before touchend is delivered to it.
+    touchTarget.addEventListener('touchend', endTouch, passive);
+    touchTarget.addEventListener('touchcancel', endTouch, passive);
+    touchTarget.addEventListener('touchmove', detachedMove, passive);
     show('touch', first, e.target);
   }, passive);
-  window.addEventListener('touchmove', e => {
-    const finger = Array.from(e.changedTouches).find(t => t.identifier === touchId);
-    if (finger) show('touch', finger, e.target);
-  }, passive);
-  for (const event of ['touchend','touchcancel']) window.addEventListener(event, e => {
-    if (Array.from(e.changedTouches).some(t => t.identifier === touchId)) clear();
-  }, passive);
+  window.addEventListener('touchmove', moveTouch, passive);
+  window.addEventListener('touchend', endTouch, passive);
+  window.addEventListener('touchcancel', endTouch, passive);
   window.addEventListener('pointerout', e => {
-    if (e.pointerType === 'mouse' && !e.relatedTarget && root.dataset.lacquerInput === 'mouse') clear();
+    if (e.pointerType === 'mouse' && !e.relatedTarget && input === 'mouse') clear();
   }, passive);
   window.addEventListener('blur', clear);
   window.addEventListener('pagehide', clear);
+  window.addEventListener('pageshow', clear);
   document.addEventListener('visibilitychange', () => { if (document.hidden) clear() });
   contrast.addEventListener('change', clear);
 })();
