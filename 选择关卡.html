@@ -46,14 +46,14 @@ h1{margin:0 0 clamp(23px,3.6vw,47px);font-size:clamp(46px,6.6vw,87px);letter-spa
 .choice.return-arrival .cartouche,.choice.touch-active .cartouche{border-top-color:#ffffff3d}
 .choice.return-arrival .cartouche h2,.choice.return-arrival .cartouche h2 small,.choice.return-arrival .details,.choice.touch-active .cartouche h2,.choice.touch-active .cartouche h2 small,.choice.touch-active .details{color:#fff7e8}
 .choice.return-arrival .arrow,.choice.touch-active .arrow{background:#fff7e8;color:var(--red);border-color:#fff7e8}
-/* Fade a single paint layer on touch. Keep it above the base and below the drawing. */
+/* Spread the lacquer from the entry point, without repainting a moving light. */
 .choice.touch-input{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .choice.touch-input:not(.return-sequence)::before{z-index:0;clip-path:none;opacity:0;transition:opacity .12s ease-out}
-.choice.touch-input.touch-active::before{opacity:1;transition:none;animation:touch-red .12s ease-out}
+.choice.touch-input.touch-active::before{opacity:1;transition:none;animation:touch-red .22s cubic-bezier(.19,.75,.25,1)}
 .choice.touch-input:not(.return-sequence)::after{display:none}
 .choice.touch-input .drawing,.choice.touch-input .cartouche{position:relative;z-index:1}
 .choice.touch-input:not(.return-sequence) :is(.cartouche,h2,small,.details,.arrow){transition-duration:.12s}
-@keyframes touch-red{from{opacity:.45}to{opacity:1}}
+@keyframes touch-red{from{clip-path:circle(6% at var(--rx) var(--ry))}to{clip-path:circle(150% at var(--rx) var(--ry))}}
 .choice.return-arrival.return-fading{--rim:#cbbda9;box-shadow:0 12px 22px #4b2b1900;transition:border-color .8s,box-shadow .8s,transform .18s ease-out}
 .choice.return-arrival.return-fading[data-current]{--rim:#a96f5b}
 .choice.return-arrival.return-fading::before{opacity:0;transition:clip-path .48s cubic-bezier(.19,.75,.25,1),opacity .8s ease}
@@ -161,7 +161,14 @@ html[data-lacquer-input=mouse] #cursor-dot[data-mode=card] {opacity:0}
 html[data-lacquer-input=touch] #cursor-ring {
   width:46px;height:46px;border-color:#963129b8;background:transparent;
   box-shadow:0 0 0 1px #fff1d575,inset 0 0 0 1px #fff1d575;
+  transition:width .16s,height .16s,background-color .16s,translate .16s;
 }
+html[data-lacquer-input=touch] #cursor-ring[data-mode=card] {
+  width:60px;height:60px;background:#963129;border-color:#fff1d599;
+  translate:0 -54px;box-shadow:0 4px 12px #4b141040;
+}
+html[data-lacquer-input=touch] #cursor-ring[data-mode=card] span {opacity:1;font-size:15px;white-space:nowrap}
+html[data-lacquer-input=touch] #cursor-dot[data-mode=card] {opacity:0}
 @media(prefers-reduced-motion:reduce){#cursor-ring{transition:none}}
 @media(forced-colors:active){#cursor-dot,#cursor-ring{display:none!important}}
 @media(prefers-reduced-motion:reduce){#cursor-dot,#cursor-ring{transition:none}#cursor-ring span{transition:none}}
@@ -621,62 +628,105 @@ function restore(keepGhost=false){
 }
 const homeButton=document.getElementById('home');
 let pressPoint=null;
-function initTouchDemo(card,roam){
-  const previewMs=600;
-  let pressId=null,started=0,bounds,blocked=false,clickTimer=0;
-  function stop(){
-    clearTimeout(clickTimer);
-    const id=pressId;pressId=null;
-    if(id!==null&&card.hasPointerCapture?.(id))card.releasePointerCapture(id);
-    if(!card.classList.contains('touch-active'))return;
-    card.classList.remove('touch-active');
-    if(!leaving)roam.disperse();
+// Touch events keep their initial target, even when the finger crosses cards.
+function initTouchPreview(){
+  const passive={capture:true,passive:true},ring=document.getElementById('cursor-ring'),dot=document.getElementById('cursor-dot');
+  let gesture=null,hover=-1,blocked=false,frame=0,releaseTimer=0;
+  function highlight(i,dx=0,dy=0){
+    if(i!==hover){
+      if(hover>=0){
+        links[hover].classList.remove('touch-active');
+        links[hover].style.transform='';
+        if(!leaving)roams[hover].disperse();
+      }
+      hover=i;
+      if(i>=0){
+        cancelBackArrival();
+        const card=links[i];
+        card.style.setProperty('--rx',(dx*100)+'%');card.style.setProperty('--ry',(dy*100)+'%');
+        card.classList.add('touch-input','touch-active');
+        if(!reduceMotion.matches&&!contrast.matches)roams[i].assemble();
+      }
+      if(document.documentElement.dataset.lacquerInput!=='mouse')
+        ring.dataset.mode=dot.dataset.mode=i>=0?'card':'';
+    }
+    if(i>=0&&gesture?.moved&&!reduceMotion.matches&&!contrast.matches)
+      links[i].style.transform='perspective(900px) rotateX('+((.5-dy)*7)+'deg) rotateY('+((dx-.5)*7)+'deg)';
   }
-  function cancel(){blocked=true;stop()}
-  function inside(event){
-    return event.clientX>=bounds.left&&event.clientX<bounds.right&&
-      event.clientY>=bounds.top&&event.clientY<bounds.bottom;
+  function reset(){
+    clearTimeout(releaseTimer);cancelAnimationFrame(frame);frame=0;
+    if(gesture)blocked=true;
+    gesture=null;highlight(-1);
   }
-  card.addEventListener('pointerenter',event=>{
-    if(event.pointerType==='mouse'&&pressId===null&&!leaving)card.classList.remove('touch-input');
-  });
-  card.addEventListener('pointerdown',event=>{
-    if(!event.isPrimary||event.button!==0||leaving)return;
-    blocked=false;
-    if(event.pointerType!=='touch'&&event.pointerType!=='pen')return;
-    cancelBackArrival();
-    clearTimeout(clickTimer);
-    pressId=event.pointerId;started=event.timeStamp;
-    bounds=card.getBoundingClientRect();
-    card.classList.add('touch-input','touch-active');
-    if(!reduceMotion.matches&&!contrast.matches)roam.assemble();
-    try{card.setPointerCapture(pressId)}catch{}
-  },{passive:true});
-  card.addEventListener('pointermove',event=>{
-    if(pressId===event.pointerId&&!inside(event))cancel();
-  },{passive:true});
-  card.addEventListener('pointerup',event=>{
-    if(pressId!==event.pointerId)return;
-    if(!inside(event)||event.timeStamp-started>=previewMs){cancel();return}
-    // Keep the assembled preview through click and departure. Some swipes
-    // end inside the card without generating a click.
-    pressId=null;
-    clickTimer=setTimeout(()=>{if(!leaving)stop()},400);
-  });
-  function cancelled(event){if(pressId===event.pointerId)cancel()}
-  card.addEventListener('pointercancel',cancelled);
-  card.addEventListener('lostpointercapture',cancelled);
-  card.addEventListener('contextmenu',event=>{if(pressId!==null)event.preventDefault()});
-  // Captured presses can still click after a hold. Keyboard clicks have detail 0.
-  card.addEventListener('click',event=>{
-    if(blocked&&event.detail)event.preventDefault();
+  function paint(){
+    frame=0;if(!gesture||leaving)return;
+    const {bounds,x,y}=gesture;
+    const i=bounds.findIndex(r=>x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom);
+    if(i!==gesture.start)gesture.moved=true;
+    if(i<0){highlight(-1);return}
+    const r=bounds[i];
+    highlight(i,(x-r.left)/r.width,(y-r.top)/r.height);
+  }
+  function move(point){
+    if(!gesture)return;
+    gesture.x=point.clientX;gesture.y=point.clientY;
+    if(Math.hypot(gesture.x-gesture.sx,gesture.y-gesture.sy)>10)gesture.moved=true;
+    if(!frame)frame=requestAnimationFrame(paint);
+  }
+  window.addEventListener('pointerdown',e=>{
+    if(leaving||e.button!==0)return;
+    reset();blocked=!e.isPrimary;
+    if(blocked||e.pointerType==='mouse')return;
+    const start=links.indexOf(e.target.closest?.('.choice'));
+    if(start>=0)cancelBackArrival();
+    gesture={id:e.pointerId,touch:null,start,time:e.timeStamp,moved:false,
+      sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,bounds:links.map(card=>card.getBoundingClientRect())};
+    paint();
+  },passive);
+  window.addEventListener('pointermove',e=>{if(gesture?.id===e.pointerId)move(e)},passive);
+  function end(point,time){
+    move(point);cancelAnimationFrame(frame);paint();
+    blocked=gesture.moved||(hover>=0&&time-gesture.time>=600);
+    gesture=null;
+    if(blocked||hover<0){reset();return}
+    // A quick tap continues straight from this preview into the board.
+    releaseTimer=setTimeout(()=>{if(!leaving)reset()},400);
+  }
+  window.addEventListener('pointerup',e=>{if(gesture?.id===e.pointerId)end(e,e.timeStamp)},passive);
+  window.addEventListener('pointercancel',e=>{
+    if(gesture?.id!==e.pointerId)return;
+    // Native panning can cancel pointer events while touchmove is still live.
+    if(gesture.touch===null)reset();else gesture.moved=true;
+  },passive);
+  window.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1)reset();
+    else if(gesture)gesture.touch=e.touches[0].identifier;
+  },passive);
+  window.addEventListener('touchmove',e=>{
+    for(const p of e.changedTouches)if(gesture?.touch===p.identifier)move(p);
+  },passive);
+  window.addEventListener('touchend',e=>{
+    for(const p of e.changedTouches)if(gesture?.touch===p.identifier)end(p,e.timeStamp);
+  },passive);
+  window.addEventListener('touchcancel',reset,passive);
+  window.addEventListener('scroll',()=>{
+    if(!gesture)return;
+    gesture.moved=true;gesture.bounds=links.map(card=>card.getBoundingClientRect());
+    if(!frame)frame=requestAnimationFrame(paint);
+  },passive);
+  for(const card of links){
+    card.addEventListener('pointerenter',e=>{
+      if(e.pointerType==='mouse'&&!gesture&&!leaving)card.classList.remove('touch-input');
+    });
+    card.addEventListener('contextmenu',e=>{if(gesture)e.preventDefault()});
+  }
+  for(const link of [...links,homeButton])link.addEventListener('click',e=>{
+    if(blocked&&e.detail)e.preventDefault();
   },true);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()});
-  window.addEventListener('pagehide',cancel);
-  reduceMotion.addEventListener('change',cancel);
-  contrast.addEventListener('change',cancel);
-  touchPrimary.addEventListener('change',cancel);
-  return {reset:stop};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()});
+  for(const event of ['blur','pagehide','resize'])window.addEventListener(event,reset);
+  for(const media of [reduceMotion,contrast,touchPrimary])media.addEventListener('change',reset);
+  return {reset,active:()=>hover>=0};
 }
 homeButton.addEventListener('pointerdown',event=>{
   if(event.isPrimary && event.button===0)pressPoint={x:event.clientX,y:event.clientY};
@@ -821,8 +871,8 @@ function leaveMenu(event){
 }
 for(const link of [...links,homeButton])link.addEventListener('click',leaveMenu);
 restore(Boolean(sharedBackPayload));arriveFromPlay();
-const touchDemos=links.map(link=>initTouchDemo(link,roams.find(roam=>roam.canvas===link.querySelector('.roam'))));
-window.addEventListener('pageshow',event=>{if(event.persisted){for(const demo of touchDemos)demo.reset();restore();arriveFromPlay()}});
+const touchPreview=initTouchPreview();
+window.addEventListener('pageshow',event=>{if(event.persisted){touchPreview.reset();restore();arriveFromPlay()}});
 </script><script>(() => {
   const play=document.getElementById('home');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -996,14 +1046,15 @@ function pointCapsule(x,y){
     frame = 0;
     const step = previousTime ? (now - previousTime) / (1000 / 60) : 1;
     previousTime = now;
-    const gain = reduced.matches ? 1 : 1 - Math.pow(input === 'touch' ? .72 : .84, step);
+    const gain = reduced.matches ? 1 : 1 - Math.pow(input === 'touch' ? .72 : .65, step);
     ringX += (x - ringX) * gain;
     ringY += (y - ringY) * gain;
     place(dot, x, y);
     if (Math.abs(x-ringX) + Math.abs(y-ringY) < .15) {
       ringX = x; ringY = y; previousTime = 0;
     } else frame = requestAnimationFrame(draw);
-    place(ring, ringX, ringY);
+    const badge = input === 'touch' && ring.dataset.mode === 'card';
+    place(ring, badge ? Math.max(32, Math.min(innerWidth-32,ringX)) : ringX, badge ? Math.max(86,ringY) : ringY);
   }
   function clear() {
     if (touchTarget) {
@@ -1031,7 +1082,7 @@ function pointCapsule(x,y){
       place(dot, x, y); place(ring, x, y);
       root.dataset.lacquerInput = input;
     }
-    let mode = '';
+    let mode = kind === 'touch' && touchPreview.active() ? 'card' : '';
     if (kind === 'mouse') {
       if (target.closest?.('.choice')) mode = 'card';
       else if (target.closest?.('a,button,input,select,label,summary,[role=button],#object,[data-cell],[data-stock],[data-sort-handle]')) mode = 'button';
