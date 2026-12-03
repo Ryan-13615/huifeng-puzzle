@@ -569,7 +569,10 @@ document.addEventListener("pointerdown",e=>{
   if(!source&&!hand&&e.pointerType!=="touch"){clearHand();render();return}
   setPointer(e);
   const g=gesture={id:e.pointerId,x:e.clientX,y:e.clientY,priorY:e.clientY,touch:e.pointerType==="touch",source,piece:hit.piece,cell:hit.cell,hadHand:Boolean(hand),moving:false,ready:false,scrolling:false,scrollOnly:!source&&!hand};
-  if(g.touch&&!g.hadHand)g.timer=setTimeout(()=>{if(gesture!==g||g.scrolling)return;g.ready=true;startSource(g);moveLift()},320);
+  if(g.touch&&!g.hadHand&&!g.scrollOnly){
+    g.tapHit=hit;g.startedAt=e.timeStamp;
+    g.timer=setTimeout(()=>{if(gesture!==g||g.scrolling)return;g.ready=true;startSource(g);moveLift()},140);
+  }
 });
 document.addEventListener("pointermove",e=>{
   if(e.pointerType==="touch"&&touchPoints.has(e.pointerId))touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -588,7 +591,14 @@ document.addEventListener("pointerup",e=>{
     multiTouch.remaining.delete(e.pointerId);
     if(multiTouch.remaining.size===0){if(!multiTouch.moved&&performance.now()-multiTouch.start<420)undo();multiTouch=null;touchPoints.clear()}return;
   }
-  const g=gesture;if(!g||g.id!==e.pointerId)return;setPointer(e);const hit=hitAt(e.clientX,e.clientY);endGesture();
+  const g=gesture;if(!g||g.id!==e.pointerId)return;setPointer(e);endGesture();
+  // 原地短按即使已提前取片，仍按原位置识别双击，避免重绘后误触底下的拼片。
+  const stationaryTap=g.ready&&!g.moving&&e.timeStamp-g.startedAt<320&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<=6;
+  const hit=stationaryTap?g.tapHit:hitAt(e.clientX,e.clientY);
+  if(stationaryTap){
+    clearHand();g.ready=false;announce("已放回原位。");
+    if(g.source==="tray"){touchTap=null;render();return}
+  }
   if(g.scrolling){touchTap=null;return}
   if(g.scrollOnly){if(hit.zone==="board"||hit.zone==="cell")blankTap(hit);return}
   if(g.hadHand||g.moving||g.ready){if(!releaseAt(hit)&&g.touch){clearHand();render()}touchTap=null;return}
@@ -615,6 +625,7 @@ function makeFlight(piece,seq,angle,from,to,reverse,delay){
   restoreAnimations.push(animation);return animation;
 }
 function restoreSaved(){
+  if(huifengShared?.touch)return; // Saved pieces are already drawn. Avoid replaying every move on entry.
   if(!hadSavedPositions||reduceMotion.matches||forcedColors.matches||!Element.prototype.animate)return;
   const delay=huifengShared?740:70;
   restoreTimer=setTimeout(()=>{
@@ -663,11 +674,11 @@ render();showHintCount(false);restoreSaved();
 
 </script><script>(() => {
   const root=document.documentElement,payload=huifengShared,motion=matchMedia("(prefers-reduced-motion: reduce)"),forced=matchMedia("(forced-colors: active)"),ghost=document.getElementById("shared-ghost"),contents=[document.querySelector("body>header"),document.querySelector("body>main")].filter(Boolean);
-  let flip=null,fade=null,reveals=[],timer=0,done=false,revealing=false;
+  let flip=null,fade=null,reveals=[],timer=0,done=false,revealing=false,cover=null;
   function cleanup(){
     if(done)return;done=true;clearTimeout(timer);motion.removeEventListener("change",stop);forced.removeEventListener("change",stop);window.removeEventListener("pagehide",cleanup);
     for(const animation of [flip,fade,...reveals])try{animation?.cancel()}catch{}
-    ghost?.remove();root.classList.remove("shared-arrival");for(const node of contents)node.inert=false;
+    cover?.remove();ghost?.remove();window.removeEventListener("resize",cleanup);root.classList.remove("shared-arrival");for(const node of contents)node.inert=false;
   }
   function reveal(){
     if(done||revealing)return;revealing=true;clearTimeout(timer);try{flip?.finish()}catch{}
@@ -685,6 +696,21 @@ render();showHintCount(false);restoreSaved();
   let target;try{target=triangleRect()}catch{cleanup();return}
   if(!target||!["x","y","w","h"].every(key=>Number.isFinite(target[key]))||target.w<=0||target.h<=0){cleanup();return}
   const sx=innerWidth/payload.vw,sy=innerHeight/payload.vh,rect=payload.rect,from={x:rect.x*sx,y:rect.y*sy,w:rect.w*sx,h:rect.h*sy},dx=target.x-from.x,dy=target.y-from.y,transform="translate("+dx+"px,"+dy+"px) scale("+target.w/from.w+","+target.h/from.h+")";
+  if(payload.touch){
+    // Keep the puzzle board still beneath one fading layer.
+    try{
+      cover=document.createElement("div");
+      cover.style.cssText="position:fixed;inset:0;pointer-events:none;background:var(--ground);z-index:"+getComputedStyle(ghost).zIndex;
+      ghost.style.filter="none";cover.append(ghost);document.body.append(cover);
+      root.classList.remove("shared-arrival");
+      flip=ghost.animate([{transform:"translate(0px,0px) scale(1,1)"},{transform}],{duration:330,easing:"cubic-bezier(.22,.72,.22,1)",fill:"forwards"});
+      fade=cover.animate([{opacity:1},{opacity:0}],{delay:285,duration:115,fill:"both"});
+      fade.onfinish=cleanup;timer=setTimeout(cleanup,560);
+      motion.addEventListener("change",stop);forced.addEventListener("change",stop);
+      window.addEventListener("pagehide",cleanup,{once:true});window.addEventListener("resize",cleanup,{once:true});
+    }catch{cleanup()}
+    return;
+  }
   try{flip=ghost.animate([{transform:"translate(0px,0px) scale(1,1)"},{transform}],{duration:540,easing:"cubic-bezier(.22,.72,.22,1)",fill:"forwards"})}catch{cleanup();return}
   flip.onfinish=reveal;timer=setTimeout(reveal,700);motion.addEventListener("change",stop);forced.addEventListener("change",stop);window.addEventListener("pagehide",cleanup,{once:true});
 })();

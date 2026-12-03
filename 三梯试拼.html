@@ -504,7 +504,10 @@ document.addEventListener("pointerdown",e=>{
   if(!source&&!hand){if(e.pointerType==="touch"&&(hit.zone==="cell"||hit.zone==="board"))gesture={id:e.pointerId,x:e.clientX,y:e.clientY,priorY:e.clientY,touch:true,scrollOnly:true,scrolling:false};return}
   if(hand&&e.target.closest("button:not([data-code]):not([data-sort-handle]):not([data-park-id]),input"))return;
   setPointer(e);const g=gesture={id:e.pointerId,x:e.clientX,y:e.clientY,priorY:e.clientY,touch:e.pointerType==="touch",source,code:hit.code,cell:hit.id,park:hit.park,hadHand:!!hand,emptyCard:source==="tray"&&!hand&&!counts()[hit.code],moving:false,ordering:!hand&&(!!handle||sorting),ready:false,scrolling:false};
-  if(g.touch&&!g.hadHand&&!g.ordering)g.timer=setTimeout(()=>{if(gesture!==g||g.scrolling)return;g.ready=true;if(!g.emptyCard)startSource(g);moveLift()},320);
+  if(g.touch&&!g.hadHand&&!g.ordering){
+    g.tapHit=hit;g.startedAt=e.timeStamp;
+    g.timer=setTimeout(()=>{if(gesture!==g||g.scrolling)return;g.ready=true;if(!g.emptyCard)startSource(g);moveLift()},g.emptyCard?320:140);
+  }
 },{passive:false});
 document.addEventListener("pointermove",e=>{
   if(multiTouch||!e.isPrimary)return;const g=gesture;setPointer(e);if(!g){if(hand)requestDragPaint();return}if(g.id!==e.pointerId)return;
@@ -519,8 +522,16 @@ function blankTap(){
 document.addEventListener("pointerup",e=>{
   if(e.pointerType==="touch")touchPoints.delete(e.pointerId);
   if(multiTouch){if(!touchPoints.size)multiTouch=false;endGesture();return}
-  const g=gesture;if(!g||g.id!==e.pointerId)return;setPointer(e);const hit=hitAt(e.clientX,e.clientY);endGesture();
-  if(g.scrollOnly){if(g.scrolling)touchTap=null;else blankTap();return}
+  const g=gesture;if(!g||g.id!==e.pointerId)return;setPointer(e);endGesture();
+  // 原地短按即使已提前取片，仍按原位置识别双击，避免重绘后误触底下的拼片。
+  const stationaryTap=g.ready&&!g.moving&&e.timeStamp-g.startedAt<320&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<=6;
+  const hit=stationaryTap?g.tapHit:hitAt(e.clientX,e.clientY);
+  if(stationaryTap){
+    clearHand();g.ready=false;message="";
+    if(g.source==="tray"){touchTap=null;render();return}
+  }
+  if(g.scrolling){touchTap=null;return}
+  if(g.scrollOnly){blankTap();return}
   if(g.ordering){if(g.source==="tray"){if(g.moving&&hit.code)reorder(g.code,hit.code);sortPick=g.code;render()}return}
   if(g.hadHand||g.moving||g.ready){if(!releaseAt(hit)&&g.touch){clearHand();message="已放回拿起前的位置。";render()}touchTap=null;return}
   if(g.touch){
@@ -546,6 +557,7 @@ function makeFlight(from,to,seq,angle,returning,index){
   animation.onfinish=()=>node.remove();animation.oncancel=()=>node.remove();return animation;
 }
 function animateRestore(){
+  if(huifengShared?.touch)return; // Saved pieces are already drawn. Avoid replaying every move on entry.
   if(!restored||hintMotion.matches||forcedMotion.matches||!Element.prototype.animate)return;
   setTimeout(()=>requestAnimationFrame(()=>{if(hintMotion.matches||forcedMotion.matches)return;let i=0;for(const c of wholeCells){const seq=positions[c.id];if(!seq)continue;const source=trayCards.get(canonical(seq))?.querySelector(".tilebtn")?.getBoundingClientRect(),target=board.querySelector('[data-cell="'+c.id+'"]')?.getBoundingClientRect();if(source?.width&&target?.width)makeFlight(source,target,seq,c.angle,false,i++)}}),huifengShared?740:0);
 }
@@ -560,11 +572,11 @@ el("back-link").addEventListener("click",async e=>{
 render();animateRestore();
 </script><script>(() => {
   const root=document.documentElement,payload=huifengShared,motion=matchMedia("(prefers-reduced-motion: reduce)"),forced=matchMedia("(forced-colors: active)"),ghost=document.getElementById("shared-ghost"),contents=[document.querySelector("body>header"),document.querySelector("body>main")].filter(Boolean);
-  let flip=null,fade=null,reveals=[],timer=0,done=false,revealing=false;
+  let flip=null,fade=null,reveals=[],timer=0,done=false,revealing=false,cover=null;
   function cleanup(){
     if(done)return;done=true;clearTimeout(timer);motion.removeEventListener("change",stop);forced.removeEventListener("change",stop);window.removeEventListener("pagehide",cleanup);
     for(const animation of [flip,fade,...reveals])try{animation?.cancel()}catch{}
-    ghost?.remove();root.classList.remove("shared-arrival");for(const node of contents)node.inert=false;
+    cover?.remove();ghost?.remove();window.removeEventListener("resize",cleanup);root.classList.remove("shared-arrival");for(const node of contents)node.inert=false;
   }
   function reveal(){
     if(done||revealing)return;revealing=true;clearTimeout(timer);try{flip?.finish()}catch{}
@@ -582,6 +594,21 @@ render();animateRestore();
   let target;try{target=triangleRect()}catch{cleanup();return}
   if(!target||!["x","y","w","h"].every(key=>Number.isFinite(target[key]))||target.w<=0||target.h<=0){cleanup();return}
   const sx=innerWidth/payload.vw,sy=innerHeight/payload.vh,rect=payload.rect,from={x:rect.x*sx,y:rect.y*sy,w:rect.w*sx,h:rect.h*sy},dx=target.x-from.x,dy=target.y-from.y,transform="translate("+dx+"px,"+dy+"px) scale("+target.w/from.w+","+target.h/from.h+")";
+  if(payload.touch){
+    // Keep the puzzle board still beneath one fading layer.
+    try{
+      cover=document.createElement("div");
+      cover.style.cssText="position:fixed;inset:0;pointer-events:none;background:var(--ground);z-index:"+getComputedStyle(ghost).zIndex;
+      ghost.style.filter="none";cover.append(ghost);document.body.append(cover);
+      root.classList.remove("shared-arrival");
+      flip=ghost.animate([{transform:"translate(0px,0px) scale(1,1)"},{transform}],{duration:330,easing:"cubic-bezier(.22,.72,.22,1)",fill:"forwards"});
+      fade=cover.animate([{opacity:1},{opacity:0}],{delay:285,duration:115,fill:"both"});
+      fade.onfinish=cleanup;timer=setTimeout(cleanup,560);
+      motion.addEventListener("change",stop);forced.addEventListener("change",stop);
+      window.addEventListener("pagehide",cleanup,{once:true});window.addEventListener("resize",cleanup,{once:true});
+    }catch{cleanup()}
+    return;
+  }
   try{flip=ghost.animate([{transform:"translate(0px,0px) scale(1,1)"},{transform}],{duration:540,easing:"cubic-bezier(.22,.72,.22,1)",fill:"forwards"})}catch{cleanup();return}
   flip.onfinish=reveal;timer=setTimeout(reveal,700);motion.addEventListener("change",stop);forced.addEventListener("change",stop);window.addEventListener("pagehide",cleanup,{once:true});
 })();</script><script>(() => {
